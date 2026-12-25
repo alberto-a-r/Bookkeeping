@@ -1,0 +1,47 @@
+{{define "content"}}
+<div class="stack-l sheet-page wide-sheet">
+  <div class="stack-s">
+    <h1 class="screen-title">{{.L.T "imp.done"}}</h1>
+    <p class="muted">{{.L.T "imp.done.summary" .Res.Imported .Res.Skipped .Res.CreatedAccounts .Res.CreatedCategories}}</p>
+    {{if .Res.Archived}}<p class="small muted">{{.L.T "imp.done.archived" .Res.Archived}}</p>{{end}}
+    {{if .Res.RatesLoaded}}<p class="small muted">{{.L.T "imp.done.rates" .Res.RatesLoaded}}</p>{{end}}
+  </div>
+
+  {{if .Res.RateNote}}<p class="alert" role="alert">{{icon "alert"}}<span>{{.Res.RateNote}}</span></p>{{end}}
+
+  <section class="stack-s">
+    <h2 class="section-title">{{.L.T "imp.balances"}}</h2>
+    <p class="hint">{{if .AllOK}}{{.L.T "imp.balances.ok"}}{{else}}{{.L.T "imp.balances.bad"}}{{end}}</p>
+    <div class="panel table-wrap">
+      <table class="table">
+        <thead><tr><th scope="col">{{.L.T "tx.col.account"}}</th><th scope="col" class="num">{{.L.T "imp.col.file"}}</th><th scope="col" class="num">{{.L.T "imp.col.ledger"}}</th><th scope="col"><span class="visually-hidden">{{.L.T "imp.col.check"}}</span></th></tr></thead>
+        <tbody>
+        {{range .Balances}}
+          <tr><td>{{.Name}}</td><td class="num">{{.File}}</td><td class="num">{{.Ledger}}</td>
+            <td>{{if .OK}}<span class="badge badge-accent">{{$.L.T "imp.match"}}</span>{{else}}<span class="badge badge-warning">{{.Diff}}</span>{{end}}</td></tr>
+        {{end}}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  {{if .HasErrors}}
+  <section class="stack-s">
+    <h2 class="section-title">{{.L.T "imp.errors" (len .Res.Errors)}}</h2>
+    <p class="hint">{{.L.T "imp.errors.hint"}}</p>
+    <div class="panel">
+      {{range .Res.Errors}}<div class="kv"><span class="muted">{{$.L.T "imp.line" .Line}}</span><span class="value small">{{.Err}}</span></div>{{end}}
+    </div>
+    <form method="post" action="/import/ezbookkeeping/retry">
+      <input type="hidden" name="token" value="{{.Token}}">
+      <button class="btn btn-secondary" type="submit">{{.L.T "imp.retry"}}</button>
+    </form>
+  </section>
+  {{end}}
+
+  <div class="cluster">
+    <a class="btn btn-primary" href="/accounts">{{.L.T "imp.see.accounts"}}</a>
+    <a class="btn btn-secondary" href="/transactions">{{.L.T "imp.see.tx"}}</a>
+  </div>
+</div>
+{{end}}

@@ -1,0 +1,14 @@
+{{define "content"}}
+<div class="auth-head">
+  <h1 class="screen-title">{{.L.T "login.heading"}}</h1>
+  {{if .NotSetUp}}<p class="muted">{{.L.T "login.notsetup"}}</p>{{else}}<p class="muted">{{.L.T "login.intro"}}</p>{{end}}
+</div>
+{{if .NotSetUp}}
+<a class="btn btn-primary btn-block" href="/setup">{{.L.T "login.notsetup.link"}}</a>
+{{else}}
+<form method="post" action="/login" class="stack">
+  {{template "password" (pair . (list "password" "current-password" "login.password" ""))}}
+  <button class="btn btn-primary btn-block" type="submit">{{.L.T "login.submit"}}</button>
+</form>
+{{end}}
+{{end}}

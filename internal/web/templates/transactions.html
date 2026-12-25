@@ -1,0 +1,64 @@
+{{define "content"}}
+<div class="stack-l">
+  <div class="spread">
+    <div class="stack-s">
+      <h1 class="screen-title">{{.L.T "tx.title"}}</h1>
+      <div class="cluster monthnav">
+        <a class="btn btn-icon" href="/transactions?month={{.Prev}}" aria-label="{{.L.T "tx.prev"}}" title="{{.L.T "tx.prev"}}">{{icon "left"}}</a>
+        <span class="small muted">{{.MonthName}}</span>
+        <a class="btn btn-icon" href="/transactions?month={{.Next}}" aria-label="{{.L.T "tx.next"}}" title="{{.L.T "tx.next"}}">{{icon "chevron"}}</a>
+      </div>
+    </div>
+    <a class="btn btn-primary desktop-only" href="/transactions/new">{{icon "plus"}}{{.L.T "nav.add"}}<kbd class="kbd">N</kbd></a>
+  </div>
+
+  <form method="get" action="/transactions" class="cluster filters">
+    <input type="hidden" name="month" value="{{.Month}}">
+    <label class="searchbox">
+      {{icon "search"}}
+      <input type="search" name="q" value="{{.Query}}" placeholder="{{.L.T "tx.search.ph"}}" aria-label="{{.L.T "tx.search"}}" data-search>
+    </label>
+    <select class="input select" name="account" aria-label="{{.L.T "tx.filter.account"}}">
+      <option value="0">{{.L.T "tx.filter.all"}}</option>
+      {{range .Accounts}}<option value="{{.ID}}"{{if eq .ID $.AccountID}} selected{{end}}>{{.Name}}</option>{{end}}
+    </select>
+    <button class="btn btn-secondary" type="submit">{{.L.T "tx.filter.apply"}}</button>
+  </form>
+
+  {{if .Searching}}
+  <p class="small muted">{{.L.T "tx.search.results"}}</p>
+  {{else}}
+  <div class="totals">
+    <div><p class="small muted">{{.L.T "tx.spent"}}</p><p class="amount-title">{{.Spent}}</p></div>
+    <div><p class="small muted">{{.L.T "tx.earned"}}</p><p class="amount-title">{{.Earned}}</p></div>
+    <div><p class="small muted">{{.L.T "tx.net"}}</p><p class="amount-title">{{.Net}}</p></div>
+  </div>
+  {{end}}
+
+  {{if .Groups}}
+  <section class="panel txlist">
+    <div class="txhead" aria-hidden="true">
+      <span>{{.L.T "tx.col.payee"}}</span><span>{{.L.T "tx.col.category"}}</span><span>{{.L.T "tx.col.account"}}</span><span class="num">{{.L.T "tx.col.amount"}}</span>
+    </div>
+    {{range .Groups}}
+    <h2 class="rows-group txdate"><span>{{.Label}}</span>{{if .Total}}<span class="day-total">{{.Total}}</span>{{end}}</h2>
+    {{range .Rows}}{{template "txrow" (pair $.L .)}}{{end}}
+    {{end}}
+  </section>
+  {{else}}
+  <section class="empty">
+    <span class="empty-icon">{{icon "inbox"}}</span>
+    {{if .Searching}}<p>{{.L.T "tx.empty.search"}}</p>
+    {{else}}<h2 class="title">{{.L.T "tx.empty.title"}}</h2><p>{{.L.T "tx.empty.body"}}</p>{{end}}
+  </section>
+  {{end}}
+</div>
+
+{{if .Toast}}
+<div class="toast-layer" data-toast>
+  <div class="toast" role="status">{{icon "check"}}<span>{{.Toast}}</span>
+    {{if .Undo}}<form method="post" action="/transactions/undo"><input type="hidden" name="token" value="{{.Undo}}"><button class="toast-action" type="submit">{{.L.T "tx.undo"}}</button></form>{{end}}
+  </div>
+</div>
+{{end}}
+{{end}}

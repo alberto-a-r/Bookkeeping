@@ -1,0 +1,14 @@
+{{define "content"}}
+<div class="auth-head">
+  <h1 class="screen-title">{{.L.T "setup.title"}}</h1>
+  <p class="muted">{{.L.T "setup.intro"}}</p>
+</div>
+<form method="post" action="/setup" class="stack">
+  {{if and .Error (not .ErrField)}}<p class="alert" role="alert">{{icon "alert"}}<span>{{.Error}}</span></p>{{end}}
+  {{template "password" (pair . (list "token" "off" "setup.token" ""))}}
+  {{template "password" (pair . (list "password" "new-password" "setup.password" (print .MinLen)))}}
+  {{template "password" (pair . (list "confirm" "new-password" "setup.confirm" (print .MinLen)))}}
+  <p class="hint">{{.L.T "setup.hint" .MinLen}}</p>
+  <button class="btn btn-primary btn-block" type="submit">{{.L.T "setup.submit"}}</button>
+</form>
+{{end}}

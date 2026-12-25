@@ -1,0 +1,17 @@
+{{define "content"}}
+<div class="auth-head">
+  <h1 class="screen-title">{{.L.T "setup.totp.title"}}</h1>
+  <p class="muted">{{.L.T "setup.totp.intro"}}</p>
+</div>
+<img class="qr" src="{{.QR}}" alt="{{.L.T "setup.totp.qr"}}" width="220" height="220">
+<p class="hint">{{.L.T "setup.totp.manual"}} <code class="secret">{{.Secret}}</code></p>
+<form method="post" action="/setup/confirm" class="stack">
+  <input type="hidden" name="token" value="{{.Token}}">
+  <div class="field">
+    <label for="code">{{.L.T "setup.totp.code"}}</label>
+    <input class="input input-code" id="code" name="code" required inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" autofocus{{if .Error}} aria-invalid="true"{{end}}>
+    {{template "fielderror" .Error}}
+  </div>
+  <button class="btn btn-primary btn-block" type="submit">{{.L.T "setup.totp.submit"}}</button>
+</form>
+{{end}}

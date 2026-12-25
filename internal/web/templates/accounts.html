@@ -1,0 +1,46 @@
+{{define "content"}}
+<div class="stack-l">
+  <div class="spread">
+    <h1 class="screen-title">{{.L.T "acc.title"}}</h1>
+    <a class="btn btn-secondary" href="/import/ezbookkeeping">{{icon "upload"}}{{.L.T "acc.import"}}</a>
+  </div>
+
+  <section class="hero networth">
+    <p class="small muted">{{.L.T "acc.networth"}}</p>
+    <p class="amount-hero">{{.NetWorth}}</p>
+    {{if .Change}}<p class="small trend-{{.Trend}}">{{.Change}}</p>
+    <svg class="chart" viewBox="0 0 340 64" preserveAspectRatio="none" role="img" aria-label="{{.L.T "acc.chart"}}">
+      <path class="chart-area" {{.Area}}></path>
+      <path class="chart-line" {{.Line}}></path>
+    </svg>
+    <nav class="segmented periods" aria-label="{{.L.T "acc.period"}}">
+      {{range .Periods}}<a href="/accounts?p={{.}}"{{if eq . $.Period}} aria-current="true"{{end}}>{{$.L.T (print "acc.p." .)}}</a>{{end}}
+    </nav>
+    {{end}}
+  </section>
+
+  {{if .Empty}}
+  <section class="empty">
+    <span class="empty-icon">{{icon "wallet"}}</span>
+    <h2 class="title">{{.L.T "acc.empty.title"}}</h2>
+    <p>{{.L.T "acc.empty.body"}}</p>
+    <a class="btn btn-primary" href="/import/ezbookkeeping">{{.L.T "acc.import"}}</a>
+  </section>
+  {{else}}
+  <div class="cols-2">
+  {{range .Groups}}
+  <section class="panel rows">
+    <h2 class="rows-head"><span class="section-title">{{$.L.T .Title}}</span><span class="small muted">{{.Total}}</span></h2>
+    {{range .Rows}}
+    <a class="row" href="/accounts/{{.ID}}">
+      <span class="row-main"><span class="row-title">{{.Name}}</span><span class="row-sub">{{.Meta}}</span></span>
+      <span class="row-end">{{.Amount}}{{if .Sub}}<span class="row-sub">{{.Sub}}</span>{{end}}</span>
+      <span class="row-chevron">{{icon "chevron"}}</span>
+    </a>
+    {{end}}
+  </section>
+  {{end}}
+  </div>
+  {{end}}
+</div>
+{{end}}

@@ -1,0 +1,49 @@
+{{define "content"}}
+<div class="stack-l">
+  <div class="spread">
+    <div class="stack-s">
+      <h1 class="screen-title">{{.L.T .Greeting}}</h1>
+      <p class="small muted">{{.Today}}</p>
+    </div>
+    <a class="btn btn-primary desktop-only" href="/transactions/new">{{icon "plus"}}{{.L.T "nav.add"}}<kbd class="kbd">N</kbd></a>
+  </div>
+
+  {{if .Empty}}
+  <section class="empty panel">
+    <span class="empty-icon">{{icon "inbox"}}</span>
+    <h2 class="title">{{.L.T "home.empty.title"}}</h2>
+    <p>{{.L.T "home.empty.body"}}</p>
+    <div class="cluster"><a class="btn btn-primary" href="/transactions/new">{{.L.T "nav.add"}}</a><a class="btn btn-secondary" href="/import/ezbookkeeping">{{.L.T "home.empty.import"}}</a></div>
+  </section>
+  {{else}}
+  <div class="home-grid">
+    <section class="panel panel-pad stack-s">
+      <h2 class="section-title">{{.L.T "home.available"}}</h2>
+      <p class="amount-hero">{{.Available}}</p>
+      {{if .Liquid}}
+      <dl class="dl">
+        {{range .Liquid}}<div><dt>{{.Name}}</dt><dd>{{.Amount}}</dd></div>{{end}}
+      </dl>
+      {{end}}
+      <a class="small" href="/accounts">{{.L.T "home.allaccounts"}}</a>
+    </section>
+
+    <section class="panel panel-pad stack-s">
+      <div class="spread"><h2 class="section-title">{{.L.T "home.spend"}}</h2><a class="small" href="/transactions">{{.L.T "home.seeall"}}</a></div>
+      <p class="amount-screen">{{.Spent}}</p>
+      <p class="small muted">{{.Compare}}</p>
+      <svg class="chart chart-month" viewBox="0 0 300 110" preserveAspectRatio="none" role="img" aria-label="{{.L.T "home.spend.chart"}}">
+        <path class="chart-line chart-line-muted" {{.LastLine}}></path>
+        <path class="chart-line" {{.ThisLine}}></path>
+      </svg>
+      <div class="legend"><span><i class="key key-this"></i>{{.ThisName}}</span><span><i class="key key-last"></i>{{.LastName}}</span></div>
+    </section>
+
+    <section class="panel txlist home-recent">
+      <div class="rows-head"><h2 class="section-title">{{.L.T "home.recent"}}</h2><a class="small" href="/transactions">{{.L.T "home.seeall"}}</a></div>
+      {{range .Recent}}{{template "txrow" (pair $.L .)}}{{end}}
+    </section>
+  </div>
+  {{end}}
+</div>
+{{end}}

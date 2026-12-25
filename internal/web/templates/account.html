@@ -1,0 +1,49 @@
+{{define "content"}}
+<div class="stack-l account-page">
+  <a class="btn btn-link back" href="/accounts">{{icon "left"}}{{.L.T "acc.back"}}</a>
+
+  <section class="hero">
+    <h1 class="title">{{.Name}}</h1>
+    {{if .Tabs}}
+      <p class="small muted">{{.L.T "acc.total"}}</p>
+      <p class="amount-hero">{{.Total}}</p>
+      <p class="small muted">{{.TotalNote}}</p>
+    {{else}}
+      <p class="small muted">{{.Kind}}</p>
+      <p class="amount-hero">{{.Balance}}</p>
+      {{if .BalanceBase}}<p class="small muted">{{.BalanceBase}}</p>{{end}}
+    {{end}}
+  </section>
+
+  {{if .Tabs}}
+  <nav class="segmented" aria-label="{{.L.T "acc.parts"}}">
+    {{range .Tabs}}<a href="/accounts/{{$.ParentID}}?part={{.ID}}"{{if .Selected}} aria-current="true"{{end}}>{{.Label}}</a>{{end}}
+  </nav>
+  <section class="panel stat">
+    <p class="label">{{.L.T "acc.balance"}}</p>
+    <p class="amount-screen">{{.Balance}}</p>
+    {{if .BalanceBase}}<p class="small muted">{{.BalanceBase}}</p>{{end}}
+  </section>
+  {{end}}
+
+  <div class="cluster">
+    {{if .PayHref}}<a class="btn btn-primary" href="{{.PayHref}}">{{.PayLabel}}</a>{{end}}
+    <a class="btn {{if .PayHref}}btn-secondary{{else}}btn-primary{{end}}" href="{{.AddHref}}">{{icon "plus"}}{{.L.T "nav.add"}}</a>
+  </div>
+
+  {{if .Groups}}
+  <section class="panel txlist">
+    <div class="rows-head"><h2 class="section-title">{{.L.T "acc.tx"}}</h2><a class="small" href="{{.ListHref}}">{{.L.T "home.seeall"}}</a></div>
+    {{range .Groups}}
+    <h3 class="rows-group txdate"><span>{{.Label}}</span>{{if .Total}}<span class="day-total">{{.Total}}</span>{{end}}</h3>
+    {{range .Rows}}{{template "txrow" (pair $.L .)}}{{end}}
+    {{end}}
+  </section>
+  {{else}}
+  <section class="empty">
+    <span class="empty-icon">{{icon "inbox"}}</span>
+    <p>{{.L.T "acc.tx.empty"}}</p>
+  </section>
+  {{end}}
+</div>
+{{end}}

@@ -1,0 +1,152 @@
+{{define "content"}}
+<div class="stack-l">
+  <div class="stack-s">
+    <h1 class="screen-title">{{.L.T "sg.title"}}</h1>
+    <p class="muted">{{.L.T "sg.intro"}}</p>
+  </div>
+
+  <section class="stack-s">
+    <h2 class="section-title">{{.L.T "sg.colors"}}</h2>
+    <div class="swatches">
+      {{range .Tokens}}<div class="swatch"><i class="sw-{{.}}"></i><code>{{.}}</code></div>{{end}}
+    </div>
+  </section>
+
+  <section class="stack-s">
+    <h2 class="section-title">{{.L.T "sg.type"}}</h2>
+    <div class="panel panel-pad stack-s">
+      <p class="amount-hero">{{amount "CLP" 1284500 0}}</p><p class="caption muted">{{.L.T "sg.type.hero"}} · 2.5rem</p>
+      <p class="amount-screen">{{amount "CLP" 180000 0}}</p><p class="caption muted">{{.L.T "sg.type.screen"}} · 1.75rem</p>
+      <p class="title">{{.L.T "sg.type.title"}} · 1.25rem / 600</p>
+      <p>{{.L.T "sg.type.body"}} · 1rem / 400</p>
+      <p class="small">{{.L.T "sg.type.small"}} · 0.9375rem</p>
+      <p class="caption">{{.L.T "sg.type.caption"}} · 0.8125rem</p>
+    </div>
+  </section>
+
+  <section class="stack-s">
+    <h2 class="section-title">{{.L.T "sg.amounts"}}</h2>
+    <div class="panel panel-pad cluster amount-title">
+      {{amount "CLP" -18950 0}} {{amountPlus "CLP" 1850000 0}} {{amount "USD" -2499 2}} {{amount "EUR" 8200 2}} {{amount "UF" 12345678 4}}
+    </div>
+  </section>
+
+  <section class="stack-s">
+    <h2 class="section-title">{{.L.T "sg.buttons"}}</h2>
+    <div class="cluster">
+      <button class="btn btn-primary" type="button">{{.L.T "sg.btn.primary"}}</button>
+      <button class="btn btn-secondary" type="button">{{.L.T "sg.btn.secondary"}}</button>
+      <button class="btn btn-danger" type="button">{{.L.T "sg.btn.danger"}}</button>
+      <button class="btn btn-link" type="button">{{.L.T "sg.btn.link"}}</button>
+      <button class="btn btn-icon" type="button" aria-label="{{.L.T "sg.btn.icon"}}" title="{{.L.T "sg.btn.icon"}}">{{icon "settings"}}</button>
+    </div>
+    <div class="sg-narrow"><button class="btn btn-primary btn-block" type="button">{{.L.T "sg.btn.primary"}}</button></div>
+  </section>
+
+  <section class="stack-s">
+    <h2 class="section-title">{{.L.T "sg.inputs"}}</h2>
+    <div class="sg-narrow stack">
+      <div class="field"><label for="sg1">{{.L.T "sg.input.label"}}</label><input class="input" id="sg1" value="Lider"></div>
+      <div class="field"><label for="sg2">{{.L.T "sg.input.label"}}</label><input class="input" id="sg2" aria-invalid="true">{{template "fielderror" (.L.T "sg.input.error")}}</div>
+      <label class="check"><input type="checkbox" checked> {{.L.T "sg.input.check"}}</label>
+    </div>
+  </section>
+
+  <section class="stack-s">
+    <h2 class="section-title">{{.L.T "sg.chips"}}</h2>
+    <div class="chips">
+      <button class="chip" type="button" aria-pressed="true">Lider</button>
+      <button class="chip" type="button" aria-pressed="false">Uber</button>
+      <button class="chip" type="button" aria-pressed="false">Metro</button>
+    </div>
+    <div class="segmented sg-narrow" role="radiogroup" aria-label="{{.L.T "sg.chips"}}">
+      <button type="button" role="radio" aria-checked="true">{{.L.T "sg.seg.expense"}}</button>
+      <button type="button" role="radio" aria-checked="false">{{.L.T "sg.seg.income"}}</button>
+      <button type="button" role="radio" aria-checked="false">{{.L.T "sg.seg.transfer"}}</button>
+    </div>
+  </section>
+
+  <section class="stack-s">
+    <h2 class="section-title">{{.L.T "sg.rows"}}</h2>
+    <div class="panel rows">
+      <h3 class="rows-group">{{.L.T "sg.row.today"}}</h3>
+      <a class="row" href="#">
+        <span class="row-icon">{{icon "cart"}}</span>
+        <span class="row-main"><span class="row-title">Lider</span><span class="row-sub">{{.L.T "sg.row.category"}}</span></span>
+        <span class="row-end">{{amount "CLP" -18950 0}}</span>
+      </a>
+      <a class="row" href="#">
+        <span class="row-icon">{{icon "card"}}</span>
+        <span class="row-main"><span class="row-title">Amazon</span><span class="row-sub">{{.L.T "sg.row.category"}}</span></span>
+        <span class="row-end">{{amount "USD" -2499 2}}<span class="row-sub">$23.640</span></span>
+      </a>
+    </div>
+  </section>
+
+  <section class="stack-s">
+    <h2 class="section-title">{{.L.T "sg.table"}}</h2>
+    <div class="panel table-wrap">
+      <table class="table">
+        <thead><tr><th scope="col">{{.L.T "sg.table.payee"}}</th><th scope="col">{{.L.T "sg.table.category"}}</th><th scope="col" class="num">{{.L.T "sg.table.amount"}}</th></tr></thead>
+        <tbody>
+          <tr><td>Lider <span class="badge badge-outline">{{.L.T "sg.badge.pending"}}</span></td><td>{{.L.T "sg.row.category"}}</td><td class="num">{{amount "CLP" -18950 0}}</td></tr>
+          <tr><td>Falabella <span class="badge badge-accent">3/12</span></td><td>{{.L.T "sg.row.category"}}</td><td class="num">{{amount "CLP" -50000 0}}</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="stack-s">
+    <h2 class="section-title">{{.L.T "sg.badges"}}</h2>
+    <div class="cluster">
+      <span class="badge badge-accent">3/12</span>
+      <span class="badge badge-warning">{{.L.T "sg.badge.estimated"}}</span>
+      <span class="badge badge-outline">{{.L.T "sg.badge.pending"}}</span>
+    </div>
+  </section>
+
+  <section class="stack-s">
+    <h2 class="section-title">{{.L.T "sg.progress"}}</h2>
+    <div class="sg-narrow stack-s">
+      <progress class="progress" value="40" max="100" aria-label="{{.L.T "sg.progress"}}"></progress>
+      <progress class="progress progress-warning" value="62" max="100" aria-label="{{.L.T "sg.progress"}}"></progress>
+      <progress class="progress progress-danger" value="100" max="100" aria-label="{{.L.T "sg.progress"}}"></progress>
+      <p class="caption muted">{{.L.T "sg.progress.label"}}</p>
+    </div>
+  </section>
+
+  <section class="stack-s">
+    <h2 class="section-title">{{.L.T "sg.toast"}}</h2>
+    <div class="sg-narrow"><div class="toast" role="status">{{icon "check"}}{{.L.T "sg.toast.text"}}</div></div>
+  </section>
+
+  <section class="stack-s">
+    <h2 class="section-title">{{.L.T "sg.empty"}}</h2>
+    <div class="panel empty">
+      <span class="empty-icon">{{icon "inbox"}}</span>
+      <h3 class="title">{{.L.T "sg.empty.title"}}</h3>
+      <p>{{.L.T "sg.empty.body"}}</p>
+    </div>
+  </section>
+
+  <section class="stack-s">
+    <h2 class="section-title">{{.L.T "sg.sheet"}}</h2>
+    <div class="sg-narrow stack">
+      <div class="sheet">
+        <div class="sheet-grip"><span></span></div>
+        <div class="sheet-body stack"><h3 class="title">{{.L.T "sg.sheet.title"}}</h3><button class="btn btn-primary btn-block" type="button">{{.L.T "sg.btn.primary"}}</button></div>
+      </div>
+      <div class="dialog"><div class="sheet-body stack"><h3 class="title">{{.L.T "sg.sheet.title"}}</h3><button class="btn btn-primary btn-block" type="button">{{.L.T "sg.btn.primary"}}</button></div></div>
+    </div>
+    <p class="hint">{{.L.T "sg.pending"}}</p>
+  </section>
+
+  <section class="stack-s">
+    <h2 class="section-title">{{.L.T "sg.missing"}}</h2>
+    <div class="panel">
+      {{range .Missing}}<div class="kv"><code>{{.Key}}</code><span class="muted">{{$.L.T "sg.missing.in" .Lang}}</span></div>
+      {{else}}<div class="kv"><span class="muted">{{.L.T "sg.missing.none"}}</span></div>{{end}}
+    </div>
+  </section>
+</div>
+{{end}}

@@ -1,0 +1,35 @@
+{{define "content"}}
+<div class="stack-l sheet-page">
+  <a class="btn btn-link back" href="/transactions?month={{.Month}}">{{icon "left"}}{{.L.T "tx.back"}}</a>
+
+  <section class="hero">
+    <p class="small muted">{{.Row.Category}}{{if .Row.Account}} · {{.Row.Account}}{{end}}</p>
+    <h1 class="screen-title">{{.Row.Title}}</h1>
+    <p class="amount-hero">{{.Row.Amount}}</p>
+    {{if .Row.SubAmount}}<p class="small muted">{{.Row.SubAmount}}</p>{{end}}
+    <div class="cluster">
+      {{if .Row.Estimated}}<span class="badge badge-warning">{{.L.T "tx.badge.estimated"}}</span>{{end}}
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="kv"><span class="muted">{{.L.T "tx.date"}}</span><span class="value">{{.Date}}</span></div>
+    <div class="kv"><span class="muted">{{.L.T "tx.status"}}</span><span class="value">{{.Status}}</span></div>
+    {{if .Description}}<div class="kv"><span class="muted">{{.L.T "tx.description"}}</span><span class="value">{{.Description}}</span></div>{{end}}
+    {{if .Notes}}<div class="kv"><span class="muted">{{.L.T "tx.notes"}}</span><span class="value">{{.Notes}}</span></div>{{end}}
+  </section>
+
+  <section class="stack-s">
+    <h2 class="section-title">{{.L.T "tx.postings"}}</h2>
+    <div class="panel">
+      {{range .Legs}}
+      <div class="kv"><span>{{.Account}}</span><span class="row-end">{{.Amount}}{{if .Base}}<span class="row-sub">{{.Base}}</span>{{end}}</span></div>
+      {{end}}
+    </div>
+  </section>
+
+  <form method="post" action="/transactions/{{.ID}}/delete">
+    <button class="btn btn-danger" type="submit">{{icon "trash"}}{{.L.T "tx.delete"}}</button>
+  </form>
+</div>
+{{end}}

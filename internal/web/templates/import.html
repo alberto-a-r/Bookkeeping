@@ -1,0 +1,18 @@
+{{define "content"}}
+<div class="stack-l sheet-page">
+  <a class="btn btn-link back" href="/settings">{{icon "left"}}{{.L.T "imp.back"}}</a>
+  <div class="stack-s">
+    <h1 class="screen-title">{{.L.T "imp.title"}}</h1>
+    <p class="muted">{{.L.T "imp.intro"}}</p>
+  </div>
+  <form method="post" action="/import/ezbookkeeping/preview" enctype="multipart/form-data" class="stack">
+    {{if .Error}}<p class="alert" role="alert">{{icon "alert"}}<span>{{.Error}}</span></p>{{end}}
+    <div class="field">
+      <label for="file">{{.L.T "imp.file"}}</label>
+      <input class="input input-file" id="file" type="file" name="file" accept=".csv,text/csv" required>
+      <p class="hint">{{.L.T "imp.file.hint"}}</p>
+    </div>
+    <button class="btn btn-primary btn-block" type="submit">{{.L.T "imp.check"}}</button>
+  </form>
+</div>
+{{end}}

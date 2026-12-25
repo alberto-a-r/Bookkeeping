@@ -1,0 +1,105 @@
+{{define "content"}}
+<form method="post" action="/transactions" class="sheet-page stack" data-txform data-preview="{{.Preview}}" novalidate>
+  <div class="spread">
+    <a class="btn btn-icon" href="/transactions" aria-label="{{.L.T "tx.close"}}" title="{{.L.T "tx.close"}}" data-close>{{icon "x"}}</a>
+    <h1 class="title" data-title data-expense="{{.L.T "tx.new.expense"}}" data-income="{{.L.T "tx.new.income"}}" data-transfer="{{.L.T "tx.new.transfer"}}">{{.L.T .Title}}</h1>
+    <span class="btn-icon" aria-hidden="true"></span>
+  </div>
+
+  {{if .Errs.form}}<p class="alert" role="alert">{{icon "alert"}}<span>{{.Errs.form}}</span></p>{{end}}
+
+  {{if .Templates}}
+  <div class="chips" role="group" aria-label="{{.L.T "tx.templates"}}" hidden data-chips>
+    {{range .Templates}}<button class="chip" type="button" aria-pressed="{{if eq .ID $.F.TemplateID}}true{{else}}false{{end}}" data-template="{{.ID}}" data-kind="{{.Kind}}" data-account="{{.AccountID}}" data-other="{{.OtherID}}" data-payee="{{.Payee}}">{{.Name}}</button>{{end}}
+  </div>
+  {{end}}
+  <input type="hidden" name="template_id" value="{{.F.TemplateID}}">
+
+  <div class="amount-entry">
+    <div class="amount-row">
+      <label class="visually-hidden" for="amount">{{.L.T "tx.amount"}}</label>
+      <input class="input-amount" id="amount" name="amount" value="{{.F.Amount}}" inputmode="decimal" autocomplete="off" placeholder="0" autofocus required{{if .Errs.amount}} aria-invalid="true"{{end}}>
+      <select class="input select select-currency" name="currency" aria-label="{{.L.T "tx.currency"}}" data-kinds="expense income">
+        {{range .Currencies}}<option value="{{.ID}}" data-code="{{.Code}}"{{if eq .ID $.F.CurrencyID}} selected{{end}}>{{.Code}}</option>{{end}}
+      </select>
+    </div>
+    <p class="small muted" data-converted hidden></p>
+    {{template "fielderror" .Errs.amount}}
+  </div>
+
+  <div class="segmented" role="radiogroup" aria-label="{{.L.T "tx.kind"}}">
+    {{range $k := (list "expense" "income" "transfer")}}
+    <label><input type="radio" name="kind" value="{{$k}}"{{if eq $.F.Kind $k}} checked{{end}}><span>{{$.L.T (print "tx.kind." $k)}}</span></label>
+    {{end}}
+  </div>
+
+  <div class="fields">
+    <div class="field-row">
+      <label for="account" data-label data-expense="{{.L.T "tx.account"}}" data-income="{{.L.T "tx.account"}}" data-transfer="{{.L.T "tx.account.from"}}">{{if eq .F.Kind "transfer"}}{{.L.T "tx.account.from"}}{{else}}{{.L.T "tx.account"}}{{end}}</label>
+      <select class="input select" id="account" name="account"{{if .Errs.account}} aria-invalid="true"{{end}}>
+        {{range .Accounts}}<option value="{{.ID}}" data-code="{{.CommodityCode}}" data-currency="{{.CommodityID}}"{{if eq .ID $.F.AccountID}} selected{{end}}>{{.Name}}</option>{{end}}
+      </select>
+      {{template "fielderror" .Errs.account}}
+    </div>
+    <div class="field-row" data-kinds="expense"{{if ne .F.Kind "expense"}} hidden{{end}}>
+      <label for="cat_expense">{{.L.T "tx.category"}}</label>
+      <select class="input select" id="cat_expense" name="cat_expense"{{if .Errs.other}} aria-invalid="true"{{end}}>
+        {{range .ExpenseCats}}<option value="{{.ID}}"{{if eq .ID $.F.ExpenseCatID}} selected{{end}}>{{.Name}}</option>{{end}}
+      </select>
+      {{if eq .F.Kind "expense"}}{{template "fielderror" .Errs.other}}{{end}}
+    </div>
+    <div class="field-row" data-kinds="income"{{if ne .F.Kind "income"}} hidden{{end}}>
+      <label for="cat_income">{{.L.T "tx.category"}}</label>
+      <select class="input select" id="cat_income" name="cat_income"{{if .Errs.other}} aria-invalid="true"{{end}}>
+        {{range .IncomeCats}}<option value="{{.ID}}"{{if eq .ID $.F.IncomeCatID}} selected{{end}}>{{.Name}}</option>{{end}}
+      </select>
+      {{if eq .F.Kind "income"}}{{template "fielderror" .Errs.other}}{{end}}
+    </div>
+    <div class="field-row" data-kinds="transfer"{{if ne .F.Kind "transfer"}} hidden{{end}}>
+      <label for="to_account">{{.L.T "tx.account.to"}}</label>
+      <select class="input select" id="to_account" name="to_account"{{if .Errs.other}} aria-invalid="true"{{end}}>
+        <option value="0"></option>
+        {{range .Accounts}}<option value="{{.ID}}" data-code="{{.CommodityCode}}"{{if eq .ID $.F.ToAccountID}} selected{{end}}>{{.Name}}</option>{{end}}
+      </select>
+      {{if eq .F.Kind "transfer"}}{{template "fielderror" .Errs.other}}{{end}}
+    </div>
+    <div class="field-row" data-kinds="transfer" data-fx{{if ne .F.Kind "transfer"}} hidden{{end}}>
+      <label for="to_amount">{{.L.T "tx.to_amount"}}</label>
+      <input class="input" id="to_amount" name="to_amount" value="{{.F.ToAmount}}" inputmode="decimal" autocomplete="off"{{if .Errs.to_amount}} aria-invalid="true"{{end}}>
+      <p class="hint">{{.L.T "tx.to_amount.hint"}}</p>
+      {{template "fielderror" .Errs.to_amount}}
+    </div>
+    <div class="field-row">
+      <label for="payee">{{.L.T "tx.payee"}}</label>
+      <input class="input" id="payee" name="payee" value="{{.F.Payee}}" list="payees" autocomplete="off">
+      <datalist id="payees">{{range .Payees}}<option value="{{.}}"></option>{{end}}</datalist>
+    </div>
+    <div class="field-row">
+      <label for="date">{{.L.T "tx.date"}}</label>
+      <input class="input" id="date" type="date" name="date" value="{{.F.Date}}" required{{if .Errs.date}} aria-invalid="true"{{end}}>
+      {{template "fielderror" .Errs.date}}
+    </div>
+  </div>
+
+  <details class="more"{{if .OpenDetails}} open{{end}}>
+    <summary>{{.L.T "tx.more"}}</summary>
+    <div class="stack more-body">
+      <div class="field"><label for="description">{{.L.T "tx.description"}}</label><input class="input" id="description" name="description" value="{{.F.Description}}" autocomplete="off"></div>
+      <div class="field"><label for="notes">{{.L.T "tx.notes"}}</label><input class="input" id="notes" name="notes" value="{{.F.Notes}}" autocomplete="off"></div>
+      <div class="field">
+        <label for="rate">{{.L.T "tx.rate"}}</label>
+        <input class="input" id="rate" name="rate" value="{{.F.Rate}}" inputmode="decimal" autocomplete="off"{{if .Errs.rate}} aria-invalid="true"{{end}}>
+        {{if .Errs.rate}}{{template "fielderror" .Errs.rate}}{{else}}<p class="hint">{{.L.T "tx.rate.hint"}}</p>{{end}}
+      </div>
+      <label class="check"><input type="checkbox" name="save_template"{{if .F.SaveTemplate}} checked{{end}}> {{.L.T "tx.save_template"}}</label>
+      <div class="field">
+        <label for="template_name">{{.L.T "tx.template_name"}}</label>
+        <input class="input" id="template_name" name="template_name" value="{{.F.TemplateName}}" autocomplete="off"{{if .Errs.template_name}} aria-invalid="true"{{end}}>
+        {{template "fielderror" .Errs.template_name}}
+      </div>
+    </div>
+  </details>
+
+  <button class="btn btn-primary btn-block" type="submit" data-save data-expense="{{.L.T "tx.save.expense"}}" data-income="{{.L.T "tx.save.income"}}" data-transfer="{{.L.T "tx.save.transfer"}}">{{.L.T (print "tx.save." .F.Kind)}}</button>
+</form>
+{{end}}

@@ -1,0 +1,50 @@
+{{define "content"}}
+<div class="stack-l">
+  <h1 class="screen-title">{{.L.T "settings.title"}}</h1>
+
+  <section class="stack-s">
+    <h2 class="section-title">{{.L.T "settings.language"}}</h2>
+    <div class="sg-narrow">{{template "langswitch" .}}</div>
+    <p class="hint">{{.L.T "settings.language.hint"}}</p>
+  </section>
+
+  <section class="stack-s">
+    <h2 class="section-title">{{.L.T "settings.security"}}</h2>
+    <div class="panel">
+      <div class="kv"><span>{{.L.T "settings.codes"}}</span><span class="value">{{.L.T "settings.codes.value" .CodesLeft}}</span></div>
+      <div class="kv"><span>{{.L.T "settings.session"}}</span>
+        <form method="post" action="/logout"><button class="btn btn-secondary" type="submit">{{icon "logout"}}{{.L.T "nav.signout"}}</button></form>
+      </div>
+    </div>
+  </section>
+
+  <section class="stack-s">
+    <h2 class="section-title">{{.L.T "settings.data"}}</h2>
+    <div class="panel">
+      <div class="kv"><span>{{.L.T "settings.import"}}</span><a class="btn btn-secondary" href="/import/ezbookkeeping">{{icon "upload"}}{{.L.T "settings.import.btn"}}</a></div>
+      <div class="kv"><span>{{.L.T "settings.export"}}</span><a class="btn btn-secondary" href="/export/transactions.csv" download>{{icon "download"}}{{.L.T "settings.export.btn"}}</a></div>
+    </div>
+  </section>
+
+  <section class="stack-s">
+    <h2 class="section-title">{{.L.T "settings.audit"}}</h2>
+    <div class="panel table-wrap">
+      <table class="table">
+        <thead><tr>
+          <th scope="col">{{.L.T "settings.audit.when"}}</th>
+          <th scope="col">{{.L.T "settings.audit.event"}}</th>
+          <th scope="col" class="wide-only">{{.L.T "settings.audit.ip"}}</th>
+          <th scope="col" class="wide-only">{{.L.T "settings.audit.detail"}}</th>
+        </tr></thead>
+        <tbody>
+        {{range .Audit}}
+          <tr><td class="nowrap">{{.At.UTC.Format "02-01-2006 15:04"}}</td><td>{{.Event}}</td><td class="wide-only nowrap">{{.IP}}</td><td class="wide-only"><code class="muted">{{.Detail}}</code></td></tr>
+        {{else}}
+          <tr><td colspan="4" class="muted">{{.L.T "settings.audit.empty"}}</td></tr>
+        {{end}}
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div>
+{{end}}

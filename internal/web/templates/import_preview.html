@@ -1,0 +1,67 @@
+{{define "content"}}
+<form method="post" action="/import/ezbookkeeping/commit" class="stack-l sheet-page wide-sheet">
+  <a class="btn btn-link back" href="/import/ezbookkeeping">{{icon "left"}}{{.L.T "imp.other"}}</a>
+  <div class="stack-s">
+    <h1 class="screen-title">{{.L.T "imp.preview"}}</h1>
+    <p class="muted">{{.FileName}} · {{.From}} – {{.To}}</p>
+  </div>
+  {{if .Error}}<p class="alert" role="alert">{{icon "alert"}}<span>{{.Error}}</span></p>{{end}}
+  <input type="hidden" name="token" value="{{.Token}}">
+
+  <section class="stats stats-4">
+    <div class="panel stat"><p class="label">{{.L.T "imp.count.new"}}</p><p class="amount-title">{{.Plan.New}}</p></div>
+    <div class="panel stat"><p class="label">{{.L.T "imp.count.done"}}</p><p class="amount-title">{{.Plan.AlreadyDone}}</p></div>
+    <div class="panel stat"><p class="label">{{.L.T "imp.count.accounts"}}</p><p class="amount-title">{{len .Plan.Accounts}}</p></div>
+    <div class="panel stat"><p class="label">{{.L.T "imp.count.categories"}}</p><p class="amount-title">{{.Plan.Categories}}</p></div>
+  </section>
+  <p class="small muted">{{.L.T "imp.types" (index .Plan.ByType "Expense") (index .Plan.ByType "Income") (index .Plan.ByType "Transfer") (index .Plan.ByType "Balance Modification")}}</p>
+
+  <section class="stack-s">
+    <h2 class="section-title">{{.L.T "imp.accounts"}}</h2>
+    <p class="hint">{{.L.T "imp.accounts.hint"}}</p>
+    <div class="panel">
+      {{range .Accounts}}
+      <div class="map-row">
+        <div class="row-main">
+          <label class="row-title" for="{{.Key}}">{{.Name}}</label>
+          <span class="row-sub">{{$.L.T "imp.account.meta" .Rows .Balance}}</span>
+        </div>
+        {{$c := .Choice}}
+        <select class="input select" id="{{.Key}}" name="{{.Key}}">
+          <optgroup label="{{$.L.T "imp.group.new"}}">
+            {{range $.Options}}{{if eq .Group "new"}}<option value="{{.Value}}"{{if eq .Value $c}} selected{{end}}>{{.Label}}</option>{{end}}{{end}}
+          </optgroup>
+          <optgroup label="{{$.L.T "imp.group.existing"}}">
+            {{range $.Options}}{{if eq .Group "existing"}}<option value="{{.Value}}"{{if eq .Value $c}} selected{{end}}>{{.Label}}</option>{{end}}{{end}}
+          </optgroup>
+        </select>
+      </div>
+      {{end}}
+    </div>
+  </section>
+
+  {{if .Foreign}}
+  <section class="stack-s">
+    <h2 class="section-title">{{.L.T "imp.rates"}}</h2>
+    <div class="panel panel-pad stack">
+      <label class="check"><input type="checkbox" name="fetch_rates" checked> {{.L.T "imp.rates.fetch" .Foreign .Years}}</label>
+      {{range .Plan.ForeignCodes}}
+      <div class="field">
+        <label for="rate_{{.}}">{{$.L.T "imp.rates.manual" .}}</label>
+        <input class="input" id="rate_{{.}}" name="rate_{{.}}" inputmode="decimal" autocomplete="off">
+      </div>
+      {{end}}
+      <p class="hint">{{.L.T "imp.rates.hint"}}</p>
+      {{if .Unknown}}<p class="field-error">{{icon "alert"}}<span>{{.L.T "imp.rates.unknown" .Unknown}}</span></p>{{end}}
+    </div>
+  </section>
+  {{end}}
+
+  <section class="stack-s">
+    <label class="check"><input type="checkbox" name="hide_unused" checked> {{.L.T "imp.hide"}}</label>
+    <p class="hint">{{.L.T "imp.hide.hint"}}</p>
+  </section>
+
+  <button class="btn btn-primary btn-block" type="submit"{{if eq .Plan.New 0}} disabled{{end}}>{{.L.T "imp.commit" .Plan.New}}</button>
+</form>
+{{end}}

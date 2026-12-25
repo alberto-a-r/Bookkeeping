@@ -1,0 +1,76 @@
+{{define "langswitch"}}
+<form method="post" action="/lang" class="segmented" role="radiogroup" aria-label="{{.L.T "lang.label"}}">
+  <input type="hidden" name="next" value="{{.Path}}">
+  {{range .Langs}}<button type="submit" name="lang" value="{{.}}" role="radio" aria-checked="{{if $.L.Is .}}true{{else}}false{{end}}">{{$.L.T (print "lang." .)}}</button>{{end}}
+</form>
+{{end}}
+
+{{define "fielderror"}}{{if .}}<p class="field-error" role="alert">{{icon "alert"}}<span>{{.}}</span></p>{{end}}{{end}}
+
+{{/* password: a password field with a show/hide button inside it.
+     .A is the page data; .B is (name, autocomplete, label key, minlength). */}}
+{{define "password"}}{{$r := .A}}{{$name := index .B 0}}{{$min := index .B 3}}{{$bad := eq (or $r.ErrField "") $name}}
+<div class="field">
+  <label for="{{$name}}">{{$r.L.T (index .B 2)}}</label>
+  <div class="input-affix">
+    <input class="input" id="{{$name}}" type="password" name="{{$name}}" required{{if $min}} minlength="{{$min}}"{{end}} autocomplete="{{index .B 1}}" data-secret{{if $bad}} aria-invalid="true"{{end}}{{if eq (index .B 1) "current-password"}} autofocus{{end}}>
+    <button class="affix-btn" type="button" data-reveal-btn aria-pressed="false" aria-label="{{$r.L.T "login.show"}}" data-show="{{$r.L.T "login.show"}}" data-hide="{{$r.L.T "login.hide"}}" hidden>{{icon "eye"}}{{icon "eye-off"}}</button>
+  </div>
+  {{if $bad}}{{template "fielderror" $r.Error}}{{end}}
+</div>
+{{end}}
+
+{{define "txrow"}}{{$L := .A}}{{with .B}}
+<a class="txrow" href="/transactions/{{.ID}}">
+  {{if eq .Kind "transfer" "other"}}<span class="avatar avatar-neutral">{{icon .Icon}}</span>{{else}}<span class="avatar c{{.Color}}" aria-hidden="true">{{.Initial}}</span>{{end}}
+  <span class="tx-payee"><span class="row-title">{{.Title}}</span>
+    {{if .Estimated}}<span class="badge badge-warning">{{$L.T "tx.badge.estimated"}}</span>{{end}}
+    {{if .Pending}}<span class="badge badge-outline">{{$L.T "tx.badge.pending"}}</span>{{end}}
+  </span>
+  <span class="tx-category"><span class="tx-meta">{{.Meta}}</span><span class="tx-cat">{{.Category}}</span></span>
+  <span class="tx-account">{{.Account}}</span>
+  <span class="row-end tx-amount">{{.Amount}}{{if .SubAmount}}<span class="row-sub">{{.SubAmount}}</span>{{end}}</span>
+</a>
+{{end}}{{end}}
+
+{{define "layout"}}<!doctype html>
+<html lang="{{.L.Lang}}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>{{.L.T .Title}} · {{.L.T "app.name"}}</title>
+<link rel="preload" href="/static/fonts/hanken-grotesk-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/static/app.css">
+<script src="/static/app.js" defer></script>
+</head>
+{{if .Authed}}
+<body class="app">
+<aside class="sidebar">
+  <p class="brand">{{.L.T "app.name"}}</p>
+  <a class="btn btn-primary add" href="/transactions/new" data-add>{{icon "plus"}}{{.L.T "nav.add"}}<kbd class="kbd">N</kbd></a>
+  <nav aria-label="{{.L.T "nav.main"}}">
+    {{range .Nav}}<a href="{{.Href}}"{{if .Current}} aria-current="page"{{end}}>{{icon .Icon}}{{$.L.T .Key}}</a>{{end}}
+  </nav>
+  <div class="grow"></div>
+  <div class="foot">
+    {{template "langswitch" .}}
+    <form method="post" action="/logout"><button class="nav-button" type="submit">{{icon "logout"}}{{.L.T "nav.signout"}}</button></form>
+  </div>
+</aside>
+<main class="content">
+{{template "content" .}}
+</main>
+<nav class="tabbar" aria-label="{{.L.T "nav.main"}}">
+  {{range $i, $n := .Nav}}{{if eq $i 2}}<a class="fab" href="/transactions/new" aria-label="{{$.L.T "nav.add"}}"><span>{{icon "plus"}}</span></a>{{end}}<a href="{{$n.Href}}"{{if $n.Current}} aria-current="page"{{end}}>{{icon $n.Icon}}{{$.L.T $n.Key}}</a>{{end}}
+</nav>
+</body>
+{{else}}
+<body class="bare">
+<main>
+<span class="brand-tile" role="img" aria-label="{{.L.T "app.name"}}">{{icon "trend"}}</span>
+{{template "content" .}}
+</main>
+{{if not .NoLang}}<div class="foot">{{template "langswitch" .}}</div>{{end}}
+</body>
+{{end}}
+</html>{{end}}

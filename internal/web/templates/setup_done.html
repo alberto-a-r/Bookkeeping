@@ -1,0 +1,8 @@
+{{define "content"}}
+<div class="auth-head">
+  <h1 class="screen-title">{{.L.T "setup.done.title"}}</h1>
+  <p class="muted">{{.L.T "setup.done.intro"}}</p>
+</div>
+<ul class="panel codes">{{range .Codes}}<li><code>{{.}}</code></li>{{end}}</ul>
+<a class="btn btn-primary btn-block" href="/login">{{.L.T "setup.done.submit"}}</a>
+{{end}}

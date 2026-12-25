@@ -1,0 +1,3 @@
+Hanken Grotesk (variable, weights 400-700), Latin and Latin Extended subsets.
+Copyright The Hanken Grotesk Project Authors. SIL Open Font License 1.1 (https://openfontlicense.org).
+Files from Google Fonts, version v12.

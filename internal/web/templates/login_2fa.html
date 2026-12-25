@@ -1,0 +1,30 @@
+{{define "content"}}
+<div class="auth-head">
+  <h1 class="screen-title">{{.L.T "twofa.heading"}}</h1>
+  <p class="muted">{{if .Recovery}}{{.L.T "twofa.recovery.intro"}}{{else}}{{.L.T "twofa.intro"}}{{end}}</p>
+</div>
+<form method="post" action="/login/2fa" class="stack">
+  {{if .Recovery}}
+  <div class="field">
+    <label for="code">{{.L.T "twofa.recovery.label"}}</label>
+    <input class="input input-code" id="code" name="code" required autocomplete="off" autocapitalize="off" spellcheck="false" autofocus{{if .Error}} aria-invalid="true"{{end}}>
+    {{template "fielderror" .Error}}
+  </div>
+  <input type="hidden" name="recovery" value="1">
+  {{else}}
+  <fieldset class="field digits-field">
+    <legend>{{.L.T "twofa.code"}}</legend>
+    <div class="digits" data-digits>
+      {{range $i, $n := list "1" "2" "3" "4" "5" "6"}}<input class="input digit" name="d" inputmode="numeric" pattern="[0-9]*" autocomplete="{{if eq $i 0}}one-time-code{{else}}off{{end}}" aria-label="{{$.L.T "twofa.digit" $n}}"{{if eq $i 0}} autofocus required{{end}}{{if $.Error}} aria-invalid="true"{{end}}>{{end}}
+    </div>
+    {{template "fielderror" .Error}}
+  </fieldset>
+  {{end}}
+  <label class="check"><input type="checkbox" name="remember"{{if .Remember}} checked{{end}}> {{.L.T "twofa.remember"}}</label>
+  <button class="btn btn-primary btn-block" type="submit">{{.L.T "twofa.submit"}}</button>
+  <div class="auth-links">
+    <a class="muted-link" href="/login">{{.L.T "twofa.back"}}</a>
+    {{if .Recovery}}<a href="/login/2fa">{{.L.T "twofa.useapp"}}</a>{{else}}<a href="/login/2fa?recovery=1">{{.L.T "twofa.userecovery"}}</a>{{end}}
+  </div>
+</form>
+{{end}}
