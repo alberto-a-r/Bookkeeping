@@ -1,0 +1,39 @@
+{{define "content"}}
+<div class="stack-l owed-page">
+  <section class="hero">
+    <h1 class="title">{{.L.T "owed.title"}}</h1>
+    <p class="amount-hero">{{.Total}}</p>
+    <p class="small muted">{{.Summary}}</p>
+  </section>
+
+  {{if .People}}
+  <section class="panel rows">
+    <div class="rows-head"><h2 class="section-title">{{.L.T "owed.open"}}</h2></div>
+    {{range .People}}
+    <a class="row" href="/owed/{{.ID}}">
+      <span class="avatar avatar-round c{{.Color}}" aria-hidden="true">{{.Initial}}</span>
+      <span class="row-main"><span class="row-title">{{.Name}}</span><span class="row-sub">{{.Meta}}{{if .Old}} <span class="badge badge-warning">{{$.L.T "owed.old"}}</span>{{end}}</span></span>
+      <span class="row-end"><span class="amt">{{.Amount}}</span></span>
+      <span class="row-chevron" aria-hidden="true">{{icon "chevron"}}</span>
+    </a>
+    {{end}}
+  </section>
+  {{else}}
+  <section class="empty panel">
+    <span class="empty-icon">{{icon "users"}}</span>
+    <h2 class="title">{{.L.T "owed.empty.title"}}</h2>
+    <p>{{.L.T "owed.empty.body"}}</p>
+    <a class="btn btn-primary" href="/transactions/new">{{.L.T "nav.add"}}</a>
+  </section>
+  {{end}}
+
+  {{if .Recent}}
+  <section class="panel rows">
+    <div class="rows-head"><h2 class="section-title">{{.L.T "owed.recent"}}</h2></div>
+    {{range .Recent}}{{template "payrow" .}}{{end}}
+  </section>
+  {{end}}
+</div>
+{{template "owedtoast" .}}
+{{end}}
+

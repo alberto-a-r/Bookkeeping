@@ -78,6 +78,35 @@ func buildCategorized(ctx context.Context, rates Rates, base Commodity, in Purch
 	}, nil
 }
 
+// BuildSplitPurchase is a purchase shared with other people: only your share
+// is spending, and owed (base-currency minor units, the others' total) goes to
+// the receivable account until they pay it back. When owed is the whole
+// amount the category posting is left out.
+func BuildSplitPurchase(ctx context.Context, rates Rates, base Commodity, in PurchaseInput, receivable Account, owed int64) (*Transaction, error) {
+	switch {
+	case owed <= 0:
+		return nil, invalid("a split needs an amount owed by others")
+	case receivable.CommodityID != base.ID || receivable.Type != Asset:
+		return nil, fmt.Errorf("receivable %q must be an asset in %s", receivable.Name, base.Code)
+	}
+	tx, err := BuildPurchase(ctx, rates, base, in)
+	if err != nil {
+		return nil, err
+	}
+	total := tx.Postings[1].BaseAmount
+	if owed > total {
+		return nil, invalid("others owe %d but the purchase is %d", owed, total)
+	}
+	owedPosting := Posting{AccountID: receivable.ID, Amount: owed, BaseAmount: owed}
+	if owed == total {
+		tx.Postings = []Posting{tx.Postings[0], owedPosting}
+		return tx, nil
+	}
+	tx.Postings[1].Amount, tx.Postings[1].BaseAmount = total-owed, total-owed
+	tx.Postings = append(tx.Postings, owedPosting)
+	return tx, nil
+}
+
 // TransferInput moves money between two real accounts.
 type TransferInput struct {
 	Date          time.Time

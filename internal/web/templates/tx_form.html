@@ -81,6 +81,40 @@
     </div>
   </div>
 
+  <section class="split panel" data-kinds="expense" data-split{{if ne .F.Kind "expense"}} hidden{{end}}>
+    <label class="split-head">
+      <span class="split-label">{{.L.T "split.title"}}<span class="small muted">{{.L.T "split.hint"}}</span></span>
+      <input class="switch" type="checkbox" role="switch" name="split"{{if .F.Split}} checked{{end}}>
+    </label>
+    <div class="split-body stack" data-split-body>
+      {{if .Errs.split}}<p class="alert" role="alert">{{icon "alert"}}<span>{{.Errs.split}}</span></p>{{end}}
+      <div class="segmented" role="radiogroup" aria-label="{{.L.T "split.mode"}}">
+        <label><input type="radio" name="split_mode" value="equal"{{if ne .F.SplitMode "custom"}} checked{{end}}><span>{{.L.T "split.equal"}}</span></label>
+        <label><input type="radio" name="split_mode" value="custom"{{if eq .F.SplitMode "custom"}} checked{{end}}><span>{{.L.T "split.custom"}}</span></label>
+      </div>
+      <ul class="split-people" data-people>
+        <li class="split-person">
+          <span class="avatar avatar-round c0" aria-hidden="true">{{.L.T "split.you.initial"}}</span>
+          <span class="split-name">{{.L.T "split.you"}}</span>
+          <span class="split-amount" data-mine></span>
+        </li>
+        {{range $i, $p := .F.People}}
+        <li class="split-person" data-person>
+          <span class="avatar avatar-round c{{$p.Color}}" aria-hidden="true" data-initial>{{$p.Initial}}</span>
+          <input class="input split-name-input" name="person" value="{{$p.Name}}" list="contacts" autocomplete="off" placeholder="{{$.L.T "split.name"}}" aria-label="{{$.L.T "split.name"}}">
+          <span class="split-amount" data-each></span>
+          <span class="split-custom" data-custom>
+            <input class="input" name="share" value="{{$p.Share}}" inputmode="decimal" autocomplete="off" aria-label="{{$.L.T "split.amountfor"}}" placeholder="0">
+          </span>
+          <button class="btn btn-icon split-remove" type="button" aria-label="{{$.L.T "split.remove"}}" title="{{$.L.T "split.remove"}}" data-remove>{{icon "x"}}</button>
+        </li>
+        {{end}}
+      </ul>
+      <datalist id="contacts">{{range .Contacts}}<option value="{{.Name}}"></option>{{end}}</datalist>
+      <button class="btn split-add" type="button" data-add-person>{{icon "plus"}}{{.L.T "split.add"}}</button>
+    </div>
+  </section>
+
   <details class="more"{{if .OpenDetails}} open{{end}}>
     <summary>{{.L.T "tx.more"}}</summary>
     <div class="stack more-body">
@@ -100,6 +134,7 @@
     </div>
   </details>
 
+  <p class="split-sum" data-split-sum hidden><span class="muted">{{.L.T "split.mine"}} <strong data-sum-mine></strong></span><span class="muted">{{.L.T "split.owed"}} <strong data-sum-owed></strong></span></p>
   <button class="btn btn-primary btn-block" type="submit" data-save data-expense="{{.L.T "tx.save.expense"}}" data-income="{{.L.T "tx.save.income"}}" data-transfer="{{.L.T "tx.save.transfer"}}">{{.L.T (print "tx.save." .F.Kind)}}</button>
 </form>
 {{end}}

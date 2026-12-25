@@ -105,6 +105,22 @@ func (s *Service) Income(ctx context.Context, req PurchaseRequest) (*Transaction
 	return s.categorized(ctx, req, BuildIncome)
 }
 
+// SplitPurchase records a purchase shared with others: owed (base currency)
+// goes to the receivable account and only the rest is spending.
+func (s *Service) SplitPurchase(ctx context.Context, req PurchaseRequest, receivableID, owed int64) (*Transaction, error) {
+	accts, err := s.store.Accounts(ctx, []int64{receivableID})
+	if err != nil {
+		return nil, err
+	}
+	receivable, ok := accts[receivableID]
+	if !ok {
+		return nil, invalid("unknown receivable account")
+	}
+	return s.categorized(ctx, req, func(ctx context.Context, r Rates, b Commodity, in PurchaseInput) (*Transaction, error) {
+		return BuildSplitPurchase(ctx, r, b, in, receivable, owed)
+	})
+}
+
 type categorizedBuilder func(context.Context, Rates, Commodity, PurchaseInput) (*Transaction, error)
 
 func (s *Service) categorized(ctx context.Context, req PurchaseRequest, build categorizedBuilder) (*Transaction, error) {

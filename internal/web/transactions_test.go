@@ -201,3 +201,26 @@ func TestDescribe(t *testing.T) {
 		t.Errorf("income row = %+v", income)
 	}
 }
+
+func TestDescribeReimbursements(t *testing.T) {
+	base := ledger.Commodity{ID: 1, Code: "CLP"}
+	l := i18n.For("en")
+	owed := store.Leg{AccountName: "Reimbursements owed", AccountType: ledger.Asset, AccountKind: "receivable", Code: "CLP"}
+	leg := func(name string, typ ledger.AccountType, amount int64) store.Leg {
+		return store.Leg{AccountName: name, AccountType: typ, Amount: amount, BaseAmount: amount, Code: "CLP"}
+	}
+	o := func(amount int64) store.Leg { x := owed; x.Amount, x.BaseAmount = amount, amount; return x }
+
+	split := describe(store.TxView{Payee: "Liguria", Legs: []store.Leg{leg("Card", ledger.Liability, -40000), leg("Restaurants", ledger.Expense, 10000), o(30000)}}, base, l)
+	if split.Kind != "expense" || !split.Split || split.Signed != -10000 || split.Category != "Restaurants" {
+		t.Errorf("split = %+v", split)
+	}
+	repay := describe(store.TxView{Payee: "Ana", Legs: []store.Leg{o(-10000), leg("Checking", ledger.Asset, 10000)}}, base, l)
+	if repay.Kind != "repayment" || repay.Signed != 0 || repay.Category != "Repayment" {
+		t.Errorf("repayment = %+v", repay)
+	}
+	forgiven := describe(store.TxView{Payee: "Sofía", Legs: []store.Leg{o(-5000), leg("Restaurants", ledger.Expense, 5000)}}, base, l)
+	if forgiven.Kind != "expense" || forgiven.Signed != -5000 || forgiven.Account != "Forgiven" {
+		t.Errorf("forgiven = %+v", forgiven)
+	}
+}

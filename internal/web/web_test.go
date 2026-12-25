@@ -1,6 +1,7 @@
 package web
 
 import (
+	"finance/internal/store"
 	"html/template"
 	"net/http"
 	"net/http/httptest"
@@ -53,12 +54,25 @@ func testPages() map[string]data {
 			"Spent": amountHTML("CLP", 1, 0, false), "Earned": amountHTML("CLP", 1, 0, true), "Net": amountHTML("CLP", 0, 0, false),
 			"Groups": []txGroup{{Label: "Today", Rows: []txRow{{ID: 1, Kind: "expense", Icon: "arrow-up", Title: "Lider", Category: "Groceries",
 				Account: "Checking", Amount: amountHTML("CLP", -18950, 0, true), Estimated: true, Pending: true}}}}},
-		"tx_form": {"Title": "tx.new.expense", "Authed": true, "F": txForm{Kind: "expense", Date: "2026-11-14"},
+		"owed": {"Title": "owed.title", "Authed": true, "Total": amountHTML("CLP", 30000, 0, false), "Summary": "3 people",
+			"People": []owedPersonRow{{ID: 1, Name: "Ana", Initial: "A", Color: 1, Meta: "1 item", Old: true, Amount: amountHTML("CLP", 10000, 0, false)}},
+			"Recent": []paymentRow{{What: "Ana paid $10.000", Meta: "9 Nov", Amount: amountHTML("CLP", 10000, 0, true)}, {What: "x", Meta: "y", Forgiven: true, Amount: "$1"}},
+			"Toast":  "Payment recorded"},
+		"owed_person": {"Title": "owed.person", "Authed": true, "Contact": store.Contact{ID: 1, Name: "Ana"}, "Initial": "A", "Color": 1,
+			"Total": amountHTML("CLP", 10000, 0, false), "Open": true, "Error": "nothing left",
+			"Items":   []openItemRow{{ShareID: 1, ExpenseTxID: 2, Title: "Liguria", Meta: "8 Nov", Left: amountHTML("CLP", 5000, 0, false), LeftPlain: "$5.000", Paid: 5000, Expected: 10000}},
+			"History": []paymentRow{{What: "$5.000 · Liguria", Meta: "9 Nov", Amount: amountHTML("CLP", 5000, 0, true)}}},
+		"owed_pay": {"Title": "owed.pay.title", "Authed": true, "Contact": store.Contact{ID: 1, Name: "Ana"}, "F": payForm{Mode: "link"}, "Open": true,
+			"TotalPlain": "$10.000", "Error": "pick one",
+			"Incoming": []incomingRow{{ID: 3, Title: "Ana", Meta: "12 Nov · Checking", Amount: amountHTML("CLP", 10000, 0, true), Match: true, Checked: true}}},
+		"tx_form": {"Title": "tx.new.expense", "Authed": true, "F": txForm{Kind: "expense", Date: "2026-11-14", Split: true, SplitMode: "custom", People: []splitPerson{newSplitPerson("Ana", "10.000")}},
 			"Errs": map[string]string{"amount": "bad amount"}, "Preview": "{}", "OpenDetails": false,
-			"Templates": []formTemplate{{Kind: "expense"}}},
+			"Templates": []formTemplate{{Kind: "expense"}}, "Contacts": []store.Contact{{ID: 1, Name: "Ana"}}},
 		"tx_detail": {"Title": "tx.detail", "Authed": true, "ID": int64(1), "Month": "2026-11", "Date": "14-11-2026", "Status": "Pending",
 			"Description": "", "Notes": "", "Row": txRow{Title: "Lider", Category: "Groceries", Amount: amountHTML("CLP", -18950, 0, true)},
-			"Legs": []txLegRow{{Account: "Checking", Amount: amountHTML("CLP", -18950, 0, false)}}},
+			"Legs":      []txLegRow{{Account: "Checking", Amount: amountHTML("CLP", -18950, 0, false)}},
+			"Split":     []splitRow{{ContactID: 1, Name: "Ana", Initial: "A", Status: "Pending", Badge: "badge-warning", Amount: amountHTML("CLP", 10000, 0, false)}},
+			"SplitBack": "$0 of $10.000 back", "SplitPay": "/owed/1/pay", "PaymentOf": "Payment from Ana", "PaymentHref": "/owed/1", "Error": "repaid"},
 	}
 }
 

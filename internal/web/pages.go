@@ -93,7 +93,24 @@ func (s *Server) home(w http.ResponseWriter, r *http.Request) {
 	case hour >= 12 && hour < 20:
 		greeting = "home.hello.afternoon"
 	}
+	owedPeople, err := s.store.OwedByPerson(ctx)
+	if err != nil {
+		s.fail(w, r, err)
+		return
+	}
+	var owed int64
+	for _, p := range owedPeople {
+		owed += p.Open
+	}
+	owedNote := ""
+	switch {
+	case len(owedPeople) == 1:
+		owedNote = l.T("home.owed.one", owedPeople[0].Name)
+	case len(owedPeople) > 1:
+		owedNote = l.T("home.owed.many", len(owedPeople))
+	}
 	s.render(w, r, http.StatusOK, "home", data{
+		"Owed": amountHTML(base.Code, owed, base.Decimals, false), "HasOwed": owed > 0, "OwedNote": owedNote,
 		"Title": "home.title", "Authed": true, "Greeting": greeting,
 		"Today":     longDate(l, today),
 		"Available": amountHTML(base.Code, available, base.Decimals, false), "Liquid": liquid,

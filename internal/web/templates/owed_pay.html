@@ -1,0 +1,68 @@
+{{define "content"}}
+<form method="post" action="/owed/{{.Contact.ID}}/pay" class="sheet-page stack" data-payform data-decimals="{{.Decimals}}" novalidate>
+  <div class="spread">
+    <a class="btn btn-icon" href="/owed/{{.Contact.ID}}" aria-label="{{.L.T "tx.close"}}" title="{{.L.T "tx.close"}}" data-close>{{icon "x"}}</a>
+    <h1 class="title">{{.L.T "owed.pay.heading" .Contact.Name}}</h1>
+    <span class="btn-icon" aria-hidden="true"></span>
+  </div>
+
+  <nav class="segmented" aria-label="{{.L.T "owed.pay.how"}}">
+    <a href="/owed/{{.Contact.ID}}/pay"{{if eq .F.Mode "new"}} aria-current="true"{{end}}>{{.L.T "owed.pay.new"}}</a>
+    <a href="/owed/{{.Contact.ID}}/pay?mode=link"{{if eq .F.Mode "link"}} aria-current="true"{{end}}>{{.L.T "owed.pay.existing"}}</a>
+  </nav>
+  <input type="hidden" name="mode" value="{{.F.Mode}}">
+
+  {{if .Error}}<p class="alert" role="alert">{{icon "alert"}}<span>{{.Error}}</span></p>{{end}}
+
+  {{if not .Open}}
+  <p class="muted">{{.L.T "owed.owesnothing"}}</p>
+  {{else if eq .F.Mode "new"}}
+  <div class="amount-entry">
+    <label class="visually-hidden" for="amount">{{.L.T "tx.amount"}}</label>
+    <input class="input-amount" id="amount" name="amount" value="{{.F.Amount}}" inputmode="decimal" autocomplete="off" placeholder="0" required>
+    <p class="small muted">{{.L.T "owed.pay.owes" .TotalPlain}}</p>
+  </div>
+  <div class="fields">
+    <div class="field-row">
+      <label for="account">{{.L.T "owed.pay.into.label"}}</label>
+      <select class="input select" id="account" name="account">
+        {{range .Accounts}}<option value="{{.ID}}"{{if eq .ID $.F.AccountID}} selected{{end}}>{{.Name}}</option>{{end}}
+      </select>
+    </div>
+    <div class="field-row">
+      <label for="date">{{.L.T "tx.date"}}</label>
+      <input class="input" id="date" type="date" name="date" value="{{.F.Date}}" required>
+    </div>
+  </div>
+  <section class="stack-s">
+    <h2 class="section-title">{{.L.T "owed.alloc.title"}}</h2>
+    <div class="panel">
+      {{range .Alloc}}<div class="kv" data-alloc="{{.Left}}"><span class="stack-xs"><span>{{.Title}}</span><span class="small muted">{{.Meta}}</span></span><span class="value" data-alloc-amount>{{.Amount}}</span></div>{{end}}
+    </div>
+    <p class="hint">{{.L.T "owed.alloc.hint"}}</p>
+  </section>
+  <button class="btn btn-primary btn-block" type="submit">{{.L.T "owed.pay.save"}}</button>
+  {{else}}
+  <p class="small muted">{{.L.T "owed.link.intro" .Contact.Name}}</p>
+  {{if .Incoming}}
+  <fieldset class="panel pick-list">
+    <legend class="visually-hidden">{{.L.T "owed.link.pick"}}</legend>
+    {{range .Incoming}}
+    <label class="row pick-row">
+      <input type="radio" name="tx" value="{{.ID}}"{{if .Checked}} checked{{end}}>
+      <span class="row-main"><span class="row-title">{{.Title}}</span><span class="row-sub">{{.Meta}}{{if .Match}} <span class="badge badge-accent">{{$.L.T "owed.link.match"}}</span>{{end}}</span></span>
+      <span class="row-end"><span class="amt">{{.Amount}}</span></span>
+    </label>
+    {{end}}
+  </fieldset>
+  <p class="hint">{{.L.T "owed.link.hint"}}</p>
+  <button class="btn btn-primary btn-block" type="submit">{{.L.T "owed.link.save"}}</button>
+  {{else}}
+  <section class="empty panel">
+    <span class="empty-icon">{{icon "inbox"}}</span>
+    <p>{{.L.T "owed.link.none"}}</p>
+  </section>
+  {{end}}
+  {{end}}
+</form>
+{{end}}

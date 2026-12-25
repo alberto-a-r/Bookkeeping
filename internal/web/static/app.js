@@ -125,12 +125,64 @@ document.querySelectorAll("form[data-txform]").forEach((form) => {
     }
   };
 
+  // Split with others: who owes what, worked out as you type.
+  const split = form.querySelector("[data-split]");
+  const refreshSplit = () => {
+    if (!split) return;
+    const on = el("split").checked && kind() === "expense";
+    split.querySelector("[data-split-body]").hidden = !el("split").checked;
+    const sum = form.querySelector("[data-split-sum]");
+    sum.hidden = !on;
+    const custom = form.querySelector("input[name=split_mode]:checked").value === "custom";
+    const decimals = (preview.decimals || {})[preview.base] ?? 0;
+    const total = parse(el("amount").value, decimals) || 0;
+    const rows = [...split.querySelectorAll("[data-person]")];
+    const named = rows.filter((row) => row.querySelector("input[name=person]").value.trim());
+    let owed = 0;
+    const each = named.length ? Math.floor(total / (named.length + 1) * 10 ** decimals) / 10 ** decimals : 0;
+    rows.forEach((row) => {
+      const name = row.querySelector("input[name=person]").value.trim();
+      row.querySelector("[data-initial]").textContent = name ? name[0].toUpperCase() : "?";
+      row.querySelector("[data-custom]").hidden = !custom;
+      const out = row.querySelector("[data-each]");
+      out.hidden = custom;
+      out.textContent = name && total ? "$" + format(each, decimals) : "";
+      if (name) owed += custom ? (parse(row.querySelector("input[name=share]").value, decimals) || 0) : each;
+    });
+    const mine = total - owed;
+    split.querySelector("[data-mine]").textContent = total ? "$" + format(Math.max(mine, 0), decimals) : "";
+    form.querySelector("[data-sum-mine]").textContent = "$" + format(Math.max(mine, 0), decimals);
+    form.querySelector("[data-sum-owed]").textContent = "$" + format(owed, decimals);
+    sum.classList.toggle("is-over", mine < 0);
+  };
+  if (split) {
+    const list = split.querySelector("[data-people]");
+    const blank = list.querySelector("[data-person]").cloneNode(true);
+    blank.querySelectorAll("input").forEach((input) => { input.value = ""; });
+    split.querySelector("[data-add-person]").addEventListener("click", () => {
+      const row = blank.cloneNode(true);
+      list.append(row);
+      row.querySelector("input[name=person]").focus();
+      refreshSplit();
+    });
+    list.addEventListener("click", (e) => {
+      const remove = e.target.closest("[data-remove]");
+      if (!remove) return;
+      const row = remove.closest("[data-person]");
+      if (list.querySelectorAll("[data-person]").length > 1) row.remove();
+      else row.querySelectorAll("input").forEach((input) => { input.value = ""; });
+      refreshSplit();
+    });
+    split.addEventListener("input", refreshSplit);
+  }
+
   form.addEventListener("change", (e) => {
     if (e.target === el("currency")) currencyTouched = true;
     if (e.target === el("account")) currencyTouched = false;
     refresh();
+    refreshSplit();
   });
-  el("amount").addEventListener("input", refresh);
+  el("amount").addEventListener("input", () => { refresh(); refreshSplit(); });
 
   const chips = form.querySelector("[data-chips]");
   if (chips) {
@@ -150,5 +202,38 @@ document.querySelectorAll("form[data-txform]").forEach((form) => {
       el("amount").focus();
     });
   }
+  refresh();
+  refreshSplit();
+});
+
+// Repayment sheet: show which items the typed amount settles, oldest first.
+document.querySelectorAll("form[data-payform]").forEach((form) => {
+  const amount = form.elements.amount;
+  if (!amount) return;
+  const decimals = Number(form.dataset.decimals || 0);
+  const scale = 10 ** decimals;
+  const toMinor = (text) => {
+    let t = text.trim().replace(/\s/g, "");
+    const last = Math.max(t.lastIndexOf(","), t.lastIndexOf("."));
+    let frac = "";
+    if (last >= 0 && decimals > 0 && t.length - last - 1 <= decimals) { frac = t.slice(last + 1); t = t.slice(0, last); }
+    t = t.replace(/[.,]/g, "");
+    if (!/^\d+$/.test(t)) return 0;
+    return Number(t) * scale + Number((frac + "0".repeat(decimals)).slice(0, decimals) || 0);
+  };
+  const show = (minor) => {
+    const [whole, frac] = (minor / scale).toFixed(decimals).split(".");
+    return "$" + whole.replace(/\B(?=(\d{3})+(?!\d))/g, ".") + (frac ? "," + frac : "");
+  };
+  const refresh = () => {
+    let left = toMinor(amount.value);
+    form.querySelectorAll("[data-alloc]").forEach((row) => {
+      const take = Math.min(Number(row.dataset.alloc), left);
+      left -= take;
+      row.querySelector("[data-alloc-amount]").textContent = take > 0 ? show(take) : "—";
+      row.classList.toggle("is-skipped", take === 0);
+    });
+  };
+  amount.addEventListener("input", refresh);
   refresh();
 });

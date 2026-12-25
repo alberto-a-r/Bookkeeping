@@ -21,6 +21,7 @@ import (
 	"finance/internal/i18n"
 	"finance/internal/ledger"
 	"finance/internal/money"
+	"finance/internal/reimb"
 	"finance/internal/store"
 )
 
@@ -71,6 +72,7 @@ type txRow struct {
 	SubAmount string
 	Estimated bool
 	Pending   bool
+	Split     bool // a shared expense: only your share counts as spending
 }
 
 type txGroup struct {
@@ -94,9 +96,11 @@ func colorOf(name string) int {
 // describe turns a transaction's legs into one list row.
 func describe(v store.TxView, base ledger.Commodity, l i18n.Localizer) txRow {
 	row := txRow{ID: v.ID, Pending: v.Status == ledger.StatusPending}
-	var real, cats []store.Leg
+	var real, cats, owed []store.Leg
 	for _, leg := range v.Legs {
-		if leg.AccountType.IsCategory() {
+		if leg.AccountKind == "receivable" {
+			owed = append(owed, leg)
+		} else if leg.AccountType.IsCategory() {
 			cats = append(cats, leg)
 		} else {
 			real = append(real, leg)
@@ -112,7 +116,38 @@ func describe(v store.TxView, base ledger.Commodity, l i18n.Localizer) txRow {
 		}
 		return ""
 	}
+	var catBase int64
+	for _, c := range cats {
+		catBase += c.BaseAmount
+	}
 	switch {
+	case len(owed) > 0 && len(real) == 1 && real[0].Amount < 0:
+		// A shared expense: the full amount paid, but only your share is spending.
+		r := real[0]
+		row.Kind, row.Icon, row.Split = "expense", "arrow-up", true
+		row.Category = owed[0].AccountName
+		if len(cats) > 0 {
+			row.Category = cats[0].AccountName
+		}
+		row.Account = r.AccountName
+		row.Amount = amountHTML(r.Code, r.Amount, r.Decimals, true)
+		row.SubAmount = sub(r)
+		row.Signed = -catBase
+	case len(owed) > 0 && len(real) == 1:
+		// Money someone paid back: not income.
+		r := real[0]
+		row.Kind, row.Icon = "repayment", "arrow-down"
+		row.Category = l.T("tx.kind.repayment")
+		row.Account = r.AccountName
+		row.Amount = amountHTML(r.Code, r.Amount, r.Decimals, true)
+		row.SubAmount = sub(r)
+	case len(owed) > 0 && len(real) == 0 && len(cats) >= 1:
+		// A forgiven remainder: it becomes your spending.
+		row.Kind, row.Icon = "expense", "x"
+		row.Category = cats[0].AccountName
+		row.Account = l.T("tx.forgiven")
+		row.Amount = amountHTML(base.Code, -catBase, base.Decimals, true)
+		row.Signed = -catBase
 	case len(real) == 1 && len(cats) >= 1:
 		r := real[0]
 		row.Kind, row.Icon = "expense", "arrow-up"
@@ -222,7 +257,7 @@ func groupRows(views []store.TxView, base ledger.Commodity, today time.Time, l i
 
 // toasts maps the ?toast= value to its translation key; anything else is ignored.
 var toasts = map[string]string{
-	"saved.expense": "toast.saved.expense", "saved.income": "toast.saved.income", "saved.transfer": "toast.saved.transfer",
+	"saved.expense": "toast.saved.expense", "saved.income": "toast.saved.income", "saved.transfer": "toast.saved.transfer", "saved.split": "toast.saved.split",
 	"deleted": "toast.deleted", "restored": "toast.restored",
 }
 
@@ -299,6 +334,68 @@ type txForm struct {
 	Kind, Amount, Date, Payee, Description, Notes, Rate, ToAmount, TemplateName string
 	CurrencyID, AccountID, ExpenseCatID, IncomeCatID, ToAccountID, TemplateID   int64
 	SaveTemplate                                                                bool
+	Split                                                                       bool
+	SplitMode                                                                   string
+	People                                                                      []splitPerson
+}
+
+// splitPerson is one other person on a shared expense, as typed.
+type splitPerson struct {
+	Name, Share, Initial string
+	Color                int
+}
+
+func newSplitPerson(name, share string) splitPerson {
+	p := splitPerson{Name: name, Share: share}
+	if name != "" {
+		p.Initial, p.Color = initialOf(name), colorOf(name)
+	} else {
+		p.Initial, p.Color = "?", 1
+	}
+	return p
+}
+
+// splitShares works out what each named person owes. Equal parts give every
+// person the same amount and leave any remainder in your share.
+func splitShares(total int64, mode string, people []splitPerson, decimals int) ([]reimb.Share, string) {
+	var out []reimb.Share
+	for _, p := range people {
+		if p.Name == "" {
+			if strings.TrimSpace(p.Share) != "" && mode == "custom" {
+				return nil, "err.split.name"
+			}
+			continue
+		}
+		sh := reimb.Share{Name: p.Name}
+		if mode == "custom" {
+			v, err := money.Parse(p.Share, decimals)
+			if err != nil || v <= 0 {
+				return nil, "err.split.amount"
+			}
+			sh.Amount = v
+		}
+		out = append(out, sh)
+	}
+	if len(out) == 0 {
+		return nil, "err.split.nopeople"
+	}
+	var owed int64
+	if mode != "custom" {
+		each := total / int64(len(out)+1)
+		if each <= 0 {
+			return nil, "err.split.amount"
+		}
+		for i := range out {
+			out[i].Amount = each
+		}
+	}
+	for _, sh := range out {
+		owed += sh.Amount
+	}
+	if owed > total {
+		return nil, "err.split.toomuch"
+	}
+	return out, ""
 }
 
 func (s *Server) txFormData(ctx context.Context, f txForm, errs map[string]string) (data, error) {
@@ -316,7 +413,9 @@ func (s *Server) txFormData(ctx context.Context, f txForm, errs map[string]strin
 		case ledger.Income:
 			income = append(income, a)
 		case ledger.Asset, ledger.Liability:
-			real = append(real, a)
+			if a.Kind != "receivable" { // moved only through repayments
+				real = append(real, a)
+			}
 		}
 	}
 	currencies, err := s.store.Currencies(ctx)
@@ -377,8 +476,15 @@ func (s *Server) txFormData(ctx context.Context, f txForm, errs map[string]strin
 	if f.CurrencyID == 0 {
 		f.CurrencyID = byID[f.AccountID].CommodityID
 	}
+	if len(f.People) == 0 {
+		f.People = []splitPerson{newSplitPerson("", "")}
+	}
+	contacts, err := s.store.Contacts(ctx)
+	if err != nil {
+		return nil, err
+	}
 	return data{
-		"Title": "tx.new." + f.Kind, "Authed": true, "F": f, "Errs": errs,
+		"Title": "tx.new." + f.Kind, "Authed": true, "F": f, "Errs": errs, "Contacts": contacts,
 		"Accounts": real, "ExpenseCats": expense, "IncomeCats": income, "Currencies": currencies,
 		"Payees": payees, "Templates": templates, "Preview": string(preview),
 		"OpenDetails": errs["rate"] != "" || f.Description != "" || f.Notes != "" || f.SaveTemplate,
@@ -419,6 +525,22 @@ func (s *Server) txCreate(w http.ResponseWriter, r *http.Request) {
 		CurrencyID: formInt(r, "currency"), AccountID: formInt(r, "account"), ExpenseCatID: formInt(r, "cat_expense"),
 		IncomeCatID: formInt(r, "cat_income"), ToAccountID: formInt(r, "to_account"), TemplateID: formInt(r, "template_id"),
 		SaveTemplate: r.PostFormValue("save_template") == "on",
+		Split:        r.PostFormValue("split") == "on", SplitMode: r.PostFormValue("split_mode"),
+	}
+	if f.SplitMode != "custom" {
+		f.SplitMode = "equal"
+	}
+	names, sharesTyped := r.PostForm["person"], r.PostForm["share"]
+	for i, n := range names {
+		share := ""
+		if i < len(sharesTyped) {
+			share = strings.TrimSpace(sharesTyped[i])
+		}
+		n = strings.Join(strings.Fields(n), " ")
+		if n == "" && share == "" {
+			continue
+		}
+		f.People = append(f.People, newSplitPerson(n, share))
 	}
 	if f.Kind != "income" && f.Kind != "transfer" {
 		f.Kind = "expense"
@@ -496,6 +618,17 @@ func (s *Server) txCreate(w http.ResponseWriter, r *http.Request) {
 			errs["template_name"] = l.T("err.tx.template")
 		}
 	}
+	split := f.Split && f.Kind == "expense"
+	var shares []reimb.Share
+	if split && errs["amount"] == "" {
+		if currency.ID != base.ID {
+			errs["split"] = l.T("err.split.currency", base.Code)
+		} else if sh, key := splitShares(amount, f.SplitMode, f.People, base.Decimals); key != "" {
+			errs["split"] = l.T(key)
+		} else {
+			shares = sh
+		}
+	}
 	if len(errs) > 0 {
 		reject()
 		return
@@ -528,9 +661,17 @@ func (s *Server) txCreate(w http.ResponseWriter, r *http.Request) {
 			Date: date, PayingAccountID: f.AccountID, CategoryAccountID: other, Amount: amount, CurrencyID: currency.ID,
 			PayeeID: payeeID, Description: f.Description, Notes: f.Notes,
 		}
-		if f.Kind == "income" {
+		switch {
+		case f.Kind == "income":
 			_, err = svc.Income(ctx, req)
-		} else {
+		case split:
+			_, err = reimb.New(s.store, svc).SplitPurchase(ctx, req, shares)
+			if msg, ok := reimbError(l, err); ok {
+				errs["split"] = msg
+				reject()
+				return
+			}
+		default:
 			_, err = svc.Purchase(ctx, req)
 		}
 	}
@@ -560,7 +701,11 @@ func (s *Server) txCreate(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
-	http.Redirect(w, r, "/transactions?month="+date.Format("2006-01")+"&toast=saved."+f.Kind, http.StatusSeeOther)
+	toast := "saved." + f.Kind
+	if split {
+		toast = "saved.split"
+	}
+	http.Redirect(w, r, "/transactions?month="+date.Format("2006-01")+"&toast="+toast, http.StatusSeeOther)
 }
 
 // --- detail, delete, undo -----------------------------------------------------------
@@ -597,11 +742,74 @@ func (s *Server) txDetail(w http.ResponseWriter, r *http.Request) {
 		}
 		legs = append(legs, row)
 	}
-	s.render(w, r, http.StatusOK, "tx_detail", data{
+	d := data{
 		"Title": "tx.detail", "Authed": true, "Row": describe(*v, base, l), "Legs": legs,
 		"Date": v.Date.Format("02-01-2006"), "Description": v.Description, "Notes": v.Notes,
 		"Status": l.T("tx.status." + string(v.Status)), "ID": v.ID, "Month": v.Date.Format("2006-01"),
-	})
+	}
+	if r.URL.Query().Get("err") == "repaid" {
+		d["Error"] = l.T("err.tx.repaid")
+	}
+	if err := s.splitDetail(ctx, l, base, id, d); err != nil {
+		s.fail(w, r, err)
+		return
+	}
+	s.render(w, r, http.StatusOK, "tx_detail", d)
+}
+
+type splitRow struct {
+	ContactID     int64
+	Name, Initial string
+	Color         int
+	Status        string
+	Badge         string
+	Amount        template.HTML
+}
+
+// splitDetail adds who shared an expense, or whose repayment a transaction is.
+func (s *Server) splitDetail(ctx context.Context, l i18n.Localizer, base ledger.Commodity, txID int64, d data) error {
+	shares, err := s.store.Shares(ctx, store.ShareFilter{ExpenseTxID: txID})
+	if err != nil {
+		return err
+	}
+	if len(shares) > 0 {
+		var rows []splitRow
+		var expected, back int64
+		var openPeople []int64
+		for _, sh := range shares {
+			st := sh.Status()
+			badge := map[string]string{"pending": "badge-warning", "partial": "badge-warning", "settled": "badge-accent", "forgiven": "badge-outline"}[st]
+			rows = append(rows, splitRow{ContactID: sh.ContactID, Name: sh.Name, Initial: initialOf(sh.Name), Color: colorOf(sh.Name),
+				Status: l.T("split.status." + st), Badge: badge, Amount: amountHTML(base.Code, sh.Expected, base.Decimals, false)})
+			expected += sh.Expected
+			back += sh.Received
+			if sh.Remaining() > 0 {
+				openPeople = append(openPeople, sh.ContactID)
+			}
+		}
+		d["Split"] = rows
+		d["SplitBack"] = l.T("split.back", plainAmount(base.Code, back, base.Decimals), plainAmount(base.Code, expected, base.Decimals))
+		switch len(openPeople) {
+		case 0:
+		case 1:
+			d["SplitPay"] = "/owed/" + strconv.FormatInt(openPeople[0], 10) + "/pay"
+		default:
+			d["SplitPay"] = "/owed"
+		}
+	}
+	pays, err := s.store.Payments(ctx, store.PaymentFilter{TxID: txID})
+	if err != nil {
+		return err
+	}
+	if len(pays) > 0 {
+		key := "split.paymentof"
+		if pays[0].Kind == "forgiven" {
+			key = "split.forgivenof"
+		}
+		d["PaymentOf"] = l.T(key, pays[0].Name, pays[0].Title)
+		d["PaymentHref"] = "/owed/" + strconv.FormatInt(pays[0].ContactID, 10)
+	}
+	return nil
 }
 
 // undoStore keeps just-deleted transactions for a short while so a delete
@@ -613,10 +821,12 @@ type undoStore struct {
 
 type undoItem struct {
 	tx      *ledger.Transaction
+	reimb   *store.Reimbursement // the shares, when it was a shared expense
+	pays    []store.Payment      // the settlements it made, when it was a repayment
 	expires time.Time
 }
 
-func (u *undoStore) put(tx *ledger.Transaction, now time.Time) string {
+func (u *undoStore) put(item undoItem, now time.Time) string {
 	b := make([]byte, 12)
 	rand.Read(b)
 	token := hex.EncodeToString(b)
@@ -630,19 +840,20 @@ func (u *undoStore) put(tx *ledger.Transaction, now time.Time) string {
 			delete(u.items, k)
 		}
 	}
-	u.items[token] = undoItem{tx: tx, expires: now.Add(2 * time.Minute)}
+	item.expires = now.Add(2 * time.Minute)
+	u.items[token] = item
 	return token
 }
 
-func (u *undoStore) take(token string, now time.Time) *ledger.Transaction {
+func (u *undoStore) take(token string, now time.Time) (undoItem, bool) {
 	u.mu.Lock()
 	defer u.mu.Unlock()
 	it, ok := u.items[token]
 	delete(u.items, token)
 	if !ok || now.After(it.expires) {
-		return nil
+		return undoItem{}, false
 	}
-	return it.tx
+	return it, true
 }
 
 func (s *Server) txDelete(w http.ResponseWriter, r *http.Request) {
@@ -657,6 +868,26 @@ func (s *Server) txDelete(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, r, err)
 		return
 	}
+	// A shared expense someone has paid back can't go: the repayment would
+	// be left settling nothing.
+	repaid, err := s.store.HasRepayments(ctx, id)
+	if err != nil {
+		s.fail(w, r, err)
+		return
+	}
+	if repaid {
+		http.Redirect(w, r, "/transactions/"+strconv.FormatInt(id, 10)+"?err=repaid", http.StatusSeeOther)
+		return
+	}
+	item := undoItem{tx: tx}
+	if item.reimb, err = s.store.ReimbursementOf(ctx, id); err != nil {
+		s.fail(w, r, err)
+		return
+	}
+	if item.pays, err = s.store.Payments(ctx, store.PaymentFilter{TxID: id}); err != nil {
+		s.fail(w, r, err)
+		return
+	}
 	svc, err := s.ledgerService(ctx)
 	if err != nil {
 		s.fail(w, r, err)
@@ -666,17 +897,18 @@ func (s *Server) txDelete(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, r, err)
 		return
 	}
-	token := s.undo.put(tx, s.now())
+	token := s.undo.put(item, s.now())
 	http.Redirect(w, r, "/transactions?month="+tx.Date.Format("2006-01")+"&toast=deleted&undo="+url.QueryEscape(token), http.StatusSeeOther)
 }
 
 func (s *Server) txUndo(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
-	tx := s.undo.take(r.PostFormValue("token"), s.now())
-	if tx == nil {
+	item, ok := s.undo.take(r.PostFormValue("token"), s.now())
+	if !ok {
 		http.Redirect(w, r, "/transactions", http.StatusSeeOther)
 		return
 	}
+	tx := item.tx
 	svc, err := s.ledgerService(ctx)
 	if err != nil {
 		s.fail(w, r, err)
@@ -686,11 +918,49 @@ func (s *Server) txUndo(w http.ResponseWriter, r *http.Request) {
 	for i := range tx.Postings {
 		tx.Postings[i].ID = 0
 	}
-	if _, err := svc.Create(ctx, tx); err != nil {
+	restored, err := svc.Create(ctx, tx)
+	if err != nil {
+		s.fail(w, r, err)
+		return
+	}
+	if err := s.restoreReimbursement(ctx, restored, item); err != nil {
 		s.fail(w, r, err)
 		return
 	}
 	http.Redirect(w, r, "/transactions?month="+tx.Date.Format("2006-01")+"&toast=restored", http.StatusSeeOther)
+}
+
+// restoreReimbursement puts back the shares or settlements a deleted
+// transaction had. Settlements of shares that are gone meanwhile are dropped.
+func (s *Server) restoreReimbursement(ctx context.Context, txID int64, item undoItem) error {
+	if re := item.reimb; re != nil {
+		if _, err := s.store.CreateReimbursement(ctx, txID, re.CategoryID, re.Name, re.Shares); err != nil {
+			return err
+		}
+	}
+	if len(item.pays) == 0 {
+		return nil
+	}
+	ids := make([]int64, 0, len(item.pays))
+	for _, p := range item.pays {
+		ids = append(ids, p.ShareID)
+	}
+	exists, err := s.store.ExistingShares(ctx, ids)
+	if err != nil {
+		return err
+	}
+	byKind := map[string][]store.Allocation{}
+	for _, p := range item.pays {
+		if exists[p.ShareID] {
+			byKind[p.Kind] = append(byKind[p.Kind], store.Allocation{ShareID: p.ShareID, Amount: p.Amount})
+		}
+	}
+	for kind, allocs := range byKind {
+		if err := s.store.AddReimbursementPayments(ctx, txID, kind, allocs); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // exportCSV downloads every transaction and posting.

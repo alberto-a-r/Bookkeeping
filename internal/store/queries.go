@@ -123,6 +123,7 @@ type Leg struct {
 	AccountID     int64
 	AccountName   string
 	AccountType   ledger.AccountType
+	AccountKind   string
 	Amount        int64
 	BaseAmount    int64
 	Code          string
@@ -153,7 +154,7 @@ type TxFilter struct {
 }
 
 const txViewSelect = `SELECT t.id, t.date, COALESCE(py.name, ''), t.description, t.notes, t.status,
-		p.account_id, a.name, a.type, p.amount, p.base_amount, c.code, c.decimals,
+		p.account_id, a.name, a.type, a.kind, p.amount, p.base_amount, c.code, c.decimals,
 		p.original_amount, COALESCE(oc.code, ''), COALESCE(oc.decimals, 0), p.is_estimated, p.memo
 	FROM "transaction" t
 	LEFT JOIN payee py ON py.id = t.payee_id
@@ -170,7 +171,7 @@ func scanTxViews(rows pgx.Rows) ([]TxView, error) {
 		var l Leg
 		var status, typ string
 		if err := rows.Scan(&v.ID, &v.Date, &v.Payee, &v.Description, &v.Notes, &status,
-			&l.AccountID, &l.AccountName, &typ, &l.Amount, &l.BaseAmount, &l.Code, &l.Decimals,
+			&l.AccountID, &l.AccountName, &typ, &l.AccountKind, &l.Amount, &l.BaseAmount, &l.Code, &l.Decimals,
 			&l.Original, &l.OriginalCode, &l.OriginalDecim, &l.IsEstimated, &l.Memo); err != nil {
 			return nil, err
 		}

@@ -12,6 +12,26 @@
     </div>
   </section>
 
+  {{if .Error}}<p class="alert" role="alert">{{icon "alert"}}<span>{{.Error}}</span></p>{{end}}
+  {{if .PaymentOf}}<p class="note-link"><a href="{{.PaymentHref}}">{{.PaymentOf}}</a></p>{{end}}
+
+  {{if .Split}}
+  <section class="stack-s">
+    <div class="spread"><h2 class="section-title">{{.L.T "split.with"}}</h2><span class="small muted">{{.SplitBack}}</span></div>
+    <div class="panel rows">
+      {{range .Split}}
+      <a class="row" href="/owed/{{.ContactID}}">
+        <span class="avatar avatar-round avatar-s c{{.Color}}" aria-hidden="true">{{.Initial}}</span>
+        <span class="row-main"><span class="row-title">{{.Name}}</span></span>
+        <span class="badge {{.Badge}}">{{.Status}}</span>
+        <span class="row-end"><span class="amt">{{.Amount}}</span></span>
+      </a>
+      {{end}}
+    </div>
+    {{if .SplitPay}}<a class="btn btn-secondary split-pay" href="{{.SplitPay}}">{{.L.T "split.record"}}</a>{{end}}
+  </section>
+  {{end}}
+
   <section class="panel">
     <div class="kv"><span class="muted">{{.L.T "tx.date"}}</span><span class="value">{{.Date}}</span></div>
     <div class="kv"><span class="muted">{{.L.T "tx.status"}}</span><span class="value">{{.Status}}</span></div>

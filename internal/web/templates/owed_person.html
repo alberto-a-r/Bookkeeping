@@ -1,0 +1,52 @@
+{{define "content"}}
+<div class="stack-l owed-page">
+  <a class="btn btn-link back" href="/owed">{{icon "left"}}{{.L.T "owed.title"}}</a>
+
+  <section class="hero person-hero">
+    <span class="avatar avatar-round avatar-l c{{.Color}}" aria-hidden="true">{{.Initial}}</span>
+    <h1 class="title">{{.Contact.Name}}</h1>
+    <p class="small muted">{{if .Open}}{{.L.T "owed.owes"}}{{else}}{{.L.T "owed.owesnothing"}}{{end}}</p>
+    <p class="amount-hero">{{.Total}}</p>
+  </section>
+
+  {{if .Error}}<p class="alert" role="alert">{{icon "alert"}}<span>{{.Error}}</span></p>{{end}}
+
+  {{if .Open}}
+  <div class="cluster person-actions">
+    <a class="btn btn-primary" href="/owed/{{.Contact.ID}}/pay">{{.L.T "owed.record"}}</a>
+    <a class="btn btn-secondary" href="/owed/{{.Contact.ID}}/pay?mode=link">{{.L.T "owed.link"}}</a>
+  </div>
+
+  <section class="panel">
+    <div class="rows-head"><h2 class="section-title">{{.L.T "owed.items"}}</h2></div>
+    {{range .Items}}
+    <div class="owed-item">
+      <div class="owed-item-top">
+        <a class="row-main owed-item-link" href="/transactions/{{.ExpenseTxID}}"><span class="row-title">{{.Title}}</span><span class="row-sub">{{.Meta}}</span></a>
+        <span class="amt">{{.Left}}</span>
+        <details class="menu">
+          <summary class="btn btn-icon" aria-label="{{$.L.T "owed.item.menu"}}" title="{{$.L.T "owed.item.menu"}}">{{icon "more"}}</summary>
+          <div class="menu-pop">
+            <form method="post" action="/owed/share/{{.ShareID}}/forgive">
+              <button class="menu-item" type="submit">{{$.L.T "owed.forgive" .LeftPlain}}</button>
+            </form>
+            <p class="menu-note">{{$.L.T "owed.forgive.hint"}}</p>
+          </div>
+        </details>
+      </div>
+      <progress class="progress" max="{{.Expected}}" value="{{.Paid}}" aria-label="{{$.L.T "owed.item.progress"}}">{{.Paid}}</progress>
+    </div>
+    {{end}}
+  </section>
+  {{end}}
+
+  {{if .History}}
+  <section class="panel rows">
+    <div class="rows-head"><h2 class="section-title">{{.L.T "owed.history"}}</h2></div>
+    {{range .History}}{{template "payrow" .}}{{end}}
+  </section>
+  {{end}}
+</div>
+{{template "owedtoast" .}}
+{{end}}
+

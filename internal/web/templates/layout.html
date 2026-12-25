@@ -25,6 +25,7 @@
   {{if eq .Kind "transfer" "other"}}<span class="avatar avatar-neutral">{{icon .Icon}}</span>{{else}}<span class="avatar c{{.Color}}" aria-hidden="true">{{.Initial}}</span>{{end}}
   <span class="tx-payee"><span class="row-title">{{.Title}}</span>
     {{if .Estimated}}<span class="badge badge-warning">{{$L.T "tx.badge.estimated"}}</span>{{end}}
+    {{if .Split}}<span class="badge badge-outline">{{$L.T "tx.badge.split"}}</span>{{end}}
     {{if .Pending}}<span class="badge badge-outline">{{$L.T "tx.badge.pending"}}</span>{{end}}
   </span>
   <span class="tx-category"><span class="tx-meta">{{.Meta}}</span><span class="tx-cat">{{.Category}}</span></span>
@@ -74,3 +75,19 @@
 </body>
 {{end}}
 </html>{{end}}
+
+{{define "payrow"}}
+<div class="row">
+  <span class="avatar avatar-round {{if .Forgiven}}avatar-neutral{{else}}c0{{end}}" aria-hidden="true">{{if .Forgiven}}{{icon "x"}}{{else}}{{icon "arrow-down"}}{{end}}</span>
+  <span class="row-main"><span class="row-title">{{.What}}</span><span class="row-sub">{{.Meta}}</span></span>
+  <span class="row-end"><span class="amt{{if .Forgiven}} muted{{end}}">{{.Amount}}</span></span>
+</div>
+{{end}}
+
+{{define "owedtoast"}}
+{{if .Toast}}
+<div class="toast-layer" data-toast>
+  <div class="toast" role="status">{{icon "check"}}<span>{{.Toast}}</span></div>
+</div>
+{{end}}
+{{end}}

@@ -19,6 +19,7 @@ type accountListRow struct {
 	Meta   string
 	Amount template.HTML
 	Sub    string
+	Href   string
 }
 
 type accountGroup struct {
@@ -36,6 +37,8 @@ func groupOf(a store.AccountRow) string {
 		return "debts"
 	case a.Kind == "fund" || a.Kind == "deposit":
 		return "investments"
+	case a.Kind == "receivable":
+		return "owed"
 	}
 	return "cash"
 }
@@ -84,7 +87,7 @@ func (s *Server) accounts(w http.ResponseWriter, r *http.Request) {
 			children[*a.ParentID] = append(children[*a.ParentID], a)
 		}
 	}
-	order := []string{"cash", "cards", "investments", "debts"}
+	order := []string{"cash", "cards", "investments", "owed", "debts"}
 	groups := map[string]*accountGroup{}
 	totals := map[string]int64{}
 	for _, k := range order {
@@ -105,11 +108,17 @@ func (s *Server) accounts(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 		g := groupOf(a)
+		if g == "owed" && a.Carrying == 0 {
+			continue // nothing owed: no need to show it
+		}
 		sign := int64(1)
 		if a.Type == ledger.Liability {
 			sign = -1
 		}
-		row := accountListRow{ID: a.ID, Name: a.Name, Amount: amountHTML(base.Code, sign*a.Carrying, base.Decimals, false)}
+		row := accountListRow{ID: a.ID, Name: a.Name, Amount: amountHTML(base.Code, sign*a.Carrying, base.Decimals, false), Href: "/accounts/" + strconv.FormatInt(a.ID, 10)}
+		if g == "owed" {
+			row.Href = "/owed"
+		}
 		switch {
 		case isCardGroup:
 			for _, part := range children[a.ID] {

@@ -564,3 +564,46 @@ func TestServiceTransferToCardIsCardPayment(t *testing.T) {
 		{AccountID: cardUSD.ID, Amount: 1000, BaseAmount: 9475},
 	})
 }
+
+func TestSplitPurchase(t *testing.T) {
+	ctx := context.Background()
+	owedAcct := Account{ID: 50, Name: "Reimbursements owed", Type: Asset, Kind: "receivable", CommodityID: clp.ID}
+	accts := map[int64]Account{owedAcct.ID: owedAcct}
+	for id, a := range allAccounts {
+		accts[id] = a
+	}
+	in := PurchaseInput{Date: fri, Paying: cardCLP, PayingCommodity: clp, Category: groceries, Amount: 40000, Currency: clp}
+
+	tx, err := BuildSplitPurchase(ctx, testRates(), clp, in, owedAcct, 30000)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := Validate(tx, accts, clp); err != nil {
+		t.Fatal(err)
+	}
+	got := map[int64]int64{}
+	for _, p := range tx.Postings {
+		got[p.AccountID] = p.Amount
+	}
+	if got[cardCLP.ID] != -40000 || got[groceries.ID] != 10000 || got[owedAcct.ID] != 30000 || len(tx.Postings) != 3 {
+		t.Errorf("postings = %v", got)
+	}
+
+	// Paid entirely for others: no spending posting at all.
+	all, err := BuildSplitPurchase(ctx, testRates(), clp, in, owedAcct, 40000)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(all.Postings) != 2 || all.Postings[1].AccountID != owedAcct.ID || Validate(all, accts, clp) != nil {
+		t.Errorf("whole amount owed: %+v", all.Postings)
+	}
+
+	for name, owed := range map[string]int64{"more than the purchase": 40001, "nothing owed": 0} {
+		if _, err := BuildSplitPurchase(ctx, testRates(), clp, in, owedAcct, owed); err == nil {
+			t.Errorf("%s: want an error", name)
+		}
+	}
+	if _, err := BuildSplitPurchase(ctx, testRates(), clp, in, cardUSD, 100); err == nil {
+		t.Error("a receivable that is not a base-currency asset must be refused")
+	}
+}
